@@ -12,7 +12,7 @@ An iOS app for ranking favorites by category. Read `docs/product.md` for scope a
 | One suite | `scripts/test.sh unit` or `scripts/test.sh ui` |
 | Open a PR in the simulator | `scripts/preview.sh <PR number>` |
 
-These need a Mac with Xcode 27. **Cloud agents run on Linux and can't build the app:** push to a
+These need a Mac with Xcode 26.6 or later. **Cloud agents run on Linux and can't build the app:** push to a
 draft PR and read the `unit` and `ui` checks. Never say something works until those checks pass.
 
 ## Code rules

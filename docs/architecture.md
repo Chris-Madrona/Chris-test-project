@@ -31,4 +31,5 @@
 - Unit tests use Swift Testing and an in-memory store.
 - The UI test uses its own on-disk store (`--ui-testing`, plus `--reset-store` to clear it), so it can
   check that data survives a relaunch. Screenshots named like `01-categories` appear on the PR.
-- CI uses Xcode 27.2 on GitHub's `xcode-27` runner.
+- CI uses the default Xcode on GitHub's `macos-latest` runner, currently Xcode 26.6 and iOS 26.5. Code
+  must build there and in Xcode 27.
