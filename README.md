@@ -10,3 +10,5 @@ An iOS app for ranking your favorite books, movies, food, places and more.
 
 Agents build this app from its GitHub issues. See [how that works](docs/agent-workflow.md), the
 [product scope](docs/product.md) and the [architecture](docs/architecture.md).
+
+Connection test.
