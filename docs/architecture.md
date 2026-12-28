@@ -1,0 +1,34 @@
+# Architecture
+
+| Folder | Contents |
+|---|---|
+| `RankerApp/App` | Entry point and data store setup |
+| `RankerApp/Models` | SwiftData models and their rules |
+| `RankerApp/Features/<Name>` | Screens, grouped by feature |
+| `RankerApp/Shared` | Small helpers used by several features |
+
+## Data
+
+`RankCategory` has many `RankList`s, one of them main. A `RankList` has many `RankItem`s.
+
+- `RankCategory` creates its main list, which can't be removed.
+- `RankList` keeps item positions contiguous from zero. Read items through `rankedItems`, because
+  SwiftData doesn't preserve relationship order.
+- Every model has a stable `id`, so a backend can be added later.
+- Once people have the app installed, a model change needs a SwiftData migration plan. Call out any
+  model change in the PR's risks section.
+
+## Patterns
+
+- Views read models directly and call model methods. Add an `@Observable` type only when a screen
+  has real logic of its own.
+- The app target is main-actor by default. SwiftData models stay nonisolated, so helpers they use
+  must be marked `nonisolated`.
+- Navigation uses values: `NavigationLink(value:)` with destinations declared in `CategoriesView`.
+
+## Tests
+
+- Unit tests use Swift Testing and an in-memory store.
+- The UI test uses its own on-disk store (`--ui-testing`, plus `--reset-store` to clear it), so it can
+  check that data survives a relaunch. Screenshots named like `01-categories` appear on the PR.
+- CI uses Xcode 27.2 on GitHub's `xcode-27` runner.
