@@ -60,7 +60,8 @@ A priority label set by a maintainer always wins. Break ties by what unblocks ot
 
 ## Limits
 
-- Start at most **2** new issues a night, and **none** while 3 or more PRs are `ready-for-you`.
+- Start no new issues if 3 or more PRs are `ready-for-you` when the night's work is chosen. Otherwise
+  there is no limit on how many to start.
 - At most **3** rounds between build and review. Then label the issue `blocked` and explain why.
 - One issue per PR, on a branch named `claude/issue-<number>`.
 - Never merge, push to `main`, change repo settings, add paid services or weaken tests.
