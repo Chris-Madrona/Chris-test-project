@@ -29,6 +29,9 @@ checks pass on the latest commit.
 - End this session with the short version as your final message, linking to the full one. The
   maintainer reads this in the Claude app.
 
+- If you have a push notification tool, send one sentence: what needs the maintainer today, or that
+  nothing does.
+
 **If the maintainer replies in this session,** record it where tonight's run will find it. Put PR
 feedback on that PR and answers on that issue, in their words and without an agent tag, so it counts
 as maintainer feedback. Use `file-issue` for new ideas. Merge only if they name the PR and ask.

@@ -67,5 +67,9 @@ A priority label set by a maintainer always wins. Break ties by what unblocks ot
 
 ## GitHub access
 
-Use `gh` when it's available and signed in; otherwise use the GitHub tools you've been given. If
-neither works, stop and say so.
+Use `gh`. In cloud sessions `gh auth status` can report an invalid token even when access works, so
+check with `gh api user` instead. If writes return 403, the Claude GitHub App has lost access to this
+repo: stop and say so.
+
+Cloud sessions can't download CI artifacts. View screenshots through the image links in the PR's
+media comment (`raw.githubusercontent.com`), and read failures from the job logs.
