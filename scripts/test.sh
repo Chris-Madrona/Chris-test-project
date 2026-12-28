@@ -19,20 +19,34 @@ xcode() {
     -derivedDataPath build/DerivedData -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO -quiet
 }
 
+# xcodebuild -quiet hides why a test failed, so print it.
+show_failures() {
+  xcrun xcresulttool get test-results summary --path "$1" --compact | python3 -c '
+import json, sys
+for failure in json.load(sys.stdin).get("testFailures", []):
+    print("FAILED", failure.get("testName"), "-", failure.get("failureText"))' || true
+}
+
 run_unit() {
+  local status=0
   xcode test-without-building -destination "id=$unit_device" \
-    -only-testing:RankerAppTests -resultBundlePath build/unit.xcresult
+    -only-testing:RankerAppTests -resultBundlePath build/unit.xcresult || status=$?
+  [[ "$status" == 0 ]] || show_failures build/unit.xcresult
+  return "$status"
 }
 
 run_ui() {
   local status=0 recorder
   xcrun simctl bootstatus "$ui_device" -b
-  xcrun simctl io "$ui_device" recordVideo --codec h264 --force build/media/flow.mp4 &
+  xcrun simctl io "$ui_device" recordVideo --codec h264 --force build/flow-full.mp4 &
   recorder=$!
   xcode test-without-building -destination "id=$ui_device" \
     -only-testing:RankerAppUITests -resultBundlePath build/ui.xcresult || status=$?
   kill -INT "$recorder" 2>/dev/null || true
   wait "$recorder" || true
+  avconvert --source build/flow-full.mp4 --output build/media/flow.mp4 --preset Preset960x540 --replace ||
+    cp build/flow-full.mp4 build/media/flow.mp4
+  [[ "$status" == 0 ]] || show_failures build/ui.xcresult
   python3 scripts/export-screenshots.py build/ui.xcresult build/media || status=1
   return "$status"
 }

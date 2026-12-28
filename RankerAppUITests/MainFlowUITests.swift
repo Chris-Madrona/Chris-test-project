@@ -26,9 +26,9 @@ final class MainFlowUITests: XCTestCase {
         assertRanking(["Dune", "Neuromancer", "Hyperion"], in: app)
         capture("03-ranked-list")
 
-        // Drop above the first row's center so Hyperion lands in first place.
+        // Drop on the first row. Letting go outside the list cancels the move.
         let source = app.buttons["Rank 3, Hyperion"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let target = app.buttons["Rank 1, Dune"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.2))
+        let target = app.buttons["Rank 1, Dune"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
         source.press(forDuration: 1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.5)
         assertRanking(["Hyperion", "Dune", "Neuromancer"], in: app)
         capture("04-reordered")
