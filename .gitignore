@@ -1,0 +1,8 @@
+.DS_Store
+.context/
+.claude/settings.local.json
+.claude/worktrees/
+build/
+DerivedData/
+xcuserdata/
+*.xcresult
