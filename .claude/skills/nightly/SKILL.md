@@ -9,9 +9,10 @@ record them. Read `CLAUDE.md` and `docs/agent-workflow.md`, and stay within the 
 1. **Check access.** Confirm you can read issues, push a branch and see CI results. If not, skip to
    step 6 and report it.
 2. **Feedback first.** For each open agent PR with maintainer feedback newer than the last `[build]`
-   comment, or with failing checks or a conflict with `main`, run step 5.
+   comment, or with failing checks or a conflict with `main`, swap `ready-for-you` for
+   `agent-working` and run step 5. Finish any PR still labelled `agent-working` from an earlier night too.
 3. **Triage** with the `triage` skill.
-4. **Choose work.** Count the PRs marked ready for review. With 3 or more, start nothing new.
+4. **Choose work.** Count the PRs labelled `ready-for-you`. With 3 or more, start nothing new.
    Otherwise take up to 2 `ready` issues in priority order, skipping any that would touch the same
    code as another open PR.
 5. **Build and review** each item, one at a time:

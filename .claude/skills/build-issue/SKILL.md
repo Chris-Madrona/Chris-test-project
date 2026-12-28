@@ -11,7 +11,7 @@ You are the build agent for one issue. Read `CLAUDE.md`, `docs/architecture.md` 
    feedback and the last `[review]` comment.
 2. **Build.** Make the smallest change that meets the acceptance criteria. Write tests for new
    behavior. If the change is visible, have the UI test capture it in a screenshot.
-3. **Open a draft PR** using the template, with "Closes #<number>" and test steps someone can follow
+3. **Open a PR** labelled `agent-working`, using the template, with "Closes #<number>" and test steps someone can follow
    in the app.
 4. **Get CI passing.** Wait for `unit` and `ui` on your latest commit. If one fails, read its log,
    find the cause and fix it. Never delete, skip or loosen a test to get past a failure. If the same
@@ -20,5 +20,5 @@ You are the build agent for one issue. Read `CLAUDE.md`, `docs/architecture.md` 
 6. **Comment** on the PR, starting with `[build]`: what you did, how each feedback point was handled,
    and anything you're unsure about.
 
-If the issue turns out to need a decision, stop, label it `needs-info` and ask. Leave the PR as a
-draft. The review agent decides when it's ready.
+If the issue turns out to need a decision, stop, label it `needs-info` and ask. Leave the PR
+labelled `agent-working`. The review agent decides when it's ready.

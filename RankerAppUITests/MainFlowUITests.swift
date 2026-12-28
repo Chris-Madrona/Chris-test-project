@@ -16,6 +16,7 @@ final class MainFlowUITests: XCTestCase {
         app.buttons["New Sublist"].tap()
         let nameField = app.alerts.textFields.firstMatch
         XCTAssertTrue(nameField.waitForExistence(timeout: 15))
+        nameField.tap()
         nameField.typeText("Sci-fi")
         app.alerts.buttons["Create"].tap()
         XCTAssertTrue(app.staticTexts["Sci-fi"].waitForExistence(timeout: 15))
