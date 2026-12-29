@@ -59,6 +59,15 @@ struct RankListTests {
         #expect(list.rankedItems[0].note.isEmpty)
     }
 
+    @Test func addingSeveralInARowSkipsBlanksAndKeepsTheOrder() throws {
+        let added = ["E", " ", "F", "", "G"].map { list.addItem(title: $0, note: "Note \($0)") }
+        #expect(added.map { $0?.title } == ["E", nil, "F", nil, "G"])
+        expectOrder(["A", "B", "C", "D", "E", "F", "G"])
+        #expect(list.rankedItems.suffix(3).map(\.note) == ["Note E", "Note F", "Note G"])
+        try container.mainContext.save()
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<RankItem>()) == 7)
+    }
+
     @Test func textIsTrimmed() {
         let item = list.addItem(title: " Dune ", note: " Herbert ")
         #expect(item?.title == "Dune")
