@@ -1,0 +1,108 @@
+name: Walkthrough
+
+# Runs the slow simulator walkthrough when someone adds the run-walkthrough label to a PR, and
+# reports it as the required `ui` status. The label is removed at the start, so adding it again
+# runs it again. Any new commit needs a new run.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  # The label is part of the group so that adding other labels doesn't cancel a run.
+  group: walkthrough-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  start:
+    if: >-
+      github.event.label.name == 'run-walkthrough' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      statuses: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --silent \
+            -f context=ui -f state=pending -f description="Walkthrough running" -f target_url="$RUN"
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/run-walkthrough" --silent || true
+
+  walkthrough:
+    needs: start
+    runs-on: macos-26-intel
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: scripts/test.sh ui
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: media
+          path: build/media
+          retention-days: 7
+
+  report:
+    needs: walkthrough
+    if: ${{ always() && needs.walkthrough.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ needs.walkthrough.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state=failure
+          [[ "$RESULT" == success ]] && state=success
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --silent \
+            -f context=ui -f state="$state" -f description="Walkthrough: $RESULT" -f target_url="$RUN"
+
+  media:
+    needs: walkthrough
+    # Runs even when the walkthrough fails, since that's when screenshots help most.
+    if: ${{ !cancelled() && needs.walkthrough.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: ci-media
+      queue: max
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # The base branch's script runs here, because this job can write to the repo.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: media
+          path: media
+      - name: Publish media and comment on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          scripts/publish-media.sh media "$PR" "$SHA" > comment.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ci-media -->"))) | .id' | head -1)
+          if [[ -n "$id" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md --silent
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          fi

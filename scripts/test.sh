@@ -1,18 +1,14 @@
 #!/bin/bash
-# Usage: scripts/test.sh [unit|ui|all]   (default: all, which runs both at once)
-# UI screenshots and a recording are saved to build/media. Set RECORD=0 to skip the recording.
+# Usage: scripts/test.sh [unit|ui|all]   (default: all)
+#   unit  Unit tests on this Mac, then compiles the app and UI tests for iOS. No simulator.
+#   ui    The walkthrough in a simulator. Saves screenshots and a recording to build/media.
+#         Set RECORD=0 to skip the recording.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
 
 suite="${1:-all}"
 case "$suite" in unit | ui | all) ;; *) echo "Usage: $0 [unit|ui|all]" >&2; exit 2 ;; esac
-
-udids=($(iphone_udids))
-unit_device="${udids[0]}"
-ui_device="${udids[1]:-${udids[0]}}"
-rm -rf build/unit.xcresult build/ui.xcresult build/media
-mkdir -p build/media
 
 xcode() {
   xcodebuild "$@" -project RankerApp.xcodeproj -scheme RankerApp \
@@ -27,13 +23,7 @@ for failure in json.load(sys.stdin).get("testFailures", []):
     print("FAILED", failure.get("testName"), "-", failure.get("failureText"))' || true
 }
 
-run_unit() {
-  local status=0
-  xcode test-without-building -destination "id=$unit_device" \
-    -only-testing:RankerAppTests -resultBundlePath build/unit.xcresult || status=$?
-  [[ "$status" == 0 ]] || show_failures build/unit.xcresult
-  return "$status"
-}
+run_unit() { xcrun swift test --scratch-path build/swiftpm; }
 
 ui_attempt() {
   local status=0 recorder=""
@@ -64,20 +54,27 @@ run_ui() {
   ui_attempt
 }
 
-xcode build-for-testing -destination "id=$unit_device"
+prepare_ui() {
+  local udids
+  udids="$(iphone_udids)"
+  ui_device="${udids%%$'\n'*}"
+  rm -rf build/media
+  mkdir -p build/media
+  xcode build-for-testing -destination "id=$ui_device"
+}
 
 case "$suite" in
-  unit) run_unit ;;
-  ui) run_ui ;;
+  unit)
+    run_unit
+    xcode build-for-testing -destination "generic/platform=iOS Simulator" ;;
+  ui)
+    prepare_ui
+    run_ui ;;
   all)
-    if [[ "$unit_device" == "$ui_device" ]]; then
-      run_unit
-      run_ui
-    else
-      run_unit & unit_job=$!
-      ui_status=0; run_ui || ui_status=$?
-      wait "$unit_job"
-      [[ "$ui_status" == 0 ]]
-    fi ;;
+    prepare_ui
+    run_unit & unit_job=$!
+    ui_status=0; run_ui || ui_status=$?
+    wait "$unit_job"
+    [[ "$ui_status" == 0 ]] ;;
 esac
 echo "Passed: $suite"

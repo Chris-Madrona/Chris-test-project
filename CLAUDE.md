@@ -9,11 +9,13 @@ An iOS app for ranking favorites by category. Read `docs/product.md` for scope a
 | Task | Command |
 |---|---|
 | All tests | `scripts/test.sh` |
-| One suite | `scripts/test.sh unit` or `scripts/test.sh ui` |
+| Fast check: unit tests and an iOS compile | `scripts/test.sh unit` |
+| Simulator walkthrough | `scripts/test.sh ui` |
 | Open a PR in the simulator | `scripts/preview.sh <PR number>` |
 
 These need a Mac with Xcode 26.6 or later. **Cloud agents run on Linux and can't build the app:** push to
-your PR and read the `unit` and `ui` checks. Never say something works until those checks pass.
+your PR and read its checks. `unit` runs on every push. `ui` runs only when the `run-walkthrough`
+label is added, once the code has passed review. Never say something works until its check passes.
 
 ## Code rules
 
@@ -27,7 +29,7 @@ your PR and read the `unit` and `ui` checks. Never say something works until tho
 
 1. The issue's acceptance criteria are met.
 2. New behavior has unit tests. Changes to the main flow update the UI test and its screenshots.
-3. `unit` and `ui` checks pass on the latest commit.
+3. `unit` and `ui` pass on the latest commit.
 4. The PR explains how to test it in the app.
 
 ## Safety

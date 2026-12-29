@@ -1,6 +1,6 @@
 ---
 name: build-issue
-description: Implement one GitHub issue, or address feedback on its PR, until CI passes. Used by the nightly run, or when asked to build a specific issue.
+description: Implement one GitHub issue, or address feedback on its PR, until the fast check passes. Used by the nightly run, or when asked to build a specific issue.
 ---
 
 You are the build agent for one issue. Read `CLAUDE.md`, `docs/architecture.md` and
@@ -13,10 +13,11 @@ You are the build agent for one issue. Read `CLAUDE.md`, `docs/architecture.md` 
    behavior. If the change is visible, have the UI test capture it in a screenshot.
 3. **Open a PR** labelled `agent-working`, using the template, with "Closes #<number>" and test steps someone can follow
    in the app.
-4. **Get CI passing.** Wait for `unit` and `ui` on your latest commit. If one fails, read its log,
-   find the cause and fix it. Never delete, skip or loosen a test to get past a failure. If the same
-   check fails 4 times, stop and report what you learned.
-5. **Look at the screenshots** in the CI media comment and confirm they show what you intended.
+4. **Get `unit` passing** on your latest commit. If it fails, read its log, find the cause and fix it.
+   Never delete, skip or loosen a test to get past a failure. If it fails 4 times, stop and report what
+   you learned. Don't start the walkthrough: `ui` stays pending until the review agent asks for it.
+5. **Check UI test changes by reading them**, since `unit` compiles them but doesn't run them. If you were
+   sent back because `ui` failed, start from the `walkthrough` job's log and its screenshots.
 6. **Comment** on the PR, starting with `[build]`: what you did, how each feedback point was handled,
    and anything you're unsure about.
 
