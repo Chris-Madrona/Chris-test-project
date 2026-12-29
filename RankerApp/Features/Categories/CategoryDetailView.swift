@@ -5,6 +5,8 @@ struct CategoryDetailView: View {
 
     @State private var isAddingSublist = false
     @State private var newTitle = ""
+    @State private var isConfirmingDeletion = false
+    @State private var deletion: SublistDeletion?
 
     var body: some View {
         List {
@@ -16,8 +18,15 @@ struct CategoryDetailView: View {
             Section("Sublists") {
                 ForEach(category.sublists) { list in
                     RankListRow(list: list)
+                        .swipeActions {
+                            // The destructive role slides the row away at once, so use it only
+                            // when there's no question to answer first.
+                            Button("Delete", systemImage: "trash", role: list.items.isEmpty ? .destructive : nil) {
+                                requestDeletion(of: list)
+                            }
+                            .tint(.red)
+                        }
                 }
-                .onDelete(perform: deleteSublists)
 
                 Button("New Sublist", systemImage: "plus") {
                     newTitle = ""
@@ -32,11 +41,26 @@ struct CategoryDetailView: View {
             Button("Create") { category.addSublist(title: newTitle) }
                 .disabled(newTitle.nonBlank == nil)
         }
+        .alert(deletion?.title ?? "", isPresented: $isConfirmingDeletion, presenting: deletion) { deletion in
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) { delete(deletion.list) }
+        } message: { deletion in
+            Text(deletion.message)
+        }
     }
 
-    private func deleteSublists(at offsets: IndexSet) {
-        let sublists = category.sublists
-        for index in offsets { category.removeSublist(sublists[index]) }
+    /// Asks first if the sublist has items.
+    private func requestDeletion(of list: RankList) {
+        deletion = SublistDeletion(list)
+        if deletion == nil {
+            delete(list)
+        } else {
+            isConfirmingDeletion = true
+        }
+    }
+
+    private func delete(_ list: RankList) {
+        withAnimation { category.removeSublist(list) }
     }
 }
 
