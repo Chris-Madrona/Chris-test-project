@@ -10,7 +10,13 @@ You are the build agent for one issue. Read `CLAUDE.md`, `docs/architecture.md` 
    `in-progress`. Existing PR: check out its branch and list every open point from maintainer
    feedback and the last `[review]` comment.
 2. **Build.** Make the smallest change that meets the acceptance criteria. Write tests for new
-   behavior. If the change is visible, have the UI test capture it in a screenshot.
+   behavior. If the change is visible, give it a UI test that **works as a demo**: the
+   maintainer reviews a recording of it.
+   - Put it in its own file and class named for the feature, such as `RenameSublistUITests`. For a
+     change to an existing feature, update that feature's test.
+   - Name the test as a plain description, such as `testRenamingASublist`. It becomes the clip's title.
+   - Go straight to the change, show it working once in the way people will use it, and take a
+     numbered screenshot at each important moment. Check edge cases in unit tests instead.
 3. **Open a PR** labelled `agent-working`, using the template, with "Closes #<number>" and test steps someone can follow
    in the app.
 4. **Get `unit` passing** on your latest commit. If it fails, read its log, find the cause and fix it.

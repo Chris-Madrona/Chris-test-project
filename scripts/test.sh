@@ -1,8 +1,7 @@
 #!/bin/bash
 # Usage: scripts/test.sh [unit|ui|all]   (default: all)
 #   unit  Unit tests on this Mac, then compiles the app and UI tests for iOS. No simulator.
-#   ui    The walkthrough in a simulator. Saves screenshots and a recording to build/media.
-#         Set RECORD=0 to skip the recording.
+#   ui    The walkthrough in a simulator. Saves screenshots and a clip of each test to build/media.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
@@ -26,40 +25,33 @@ for failure in json.load(sys.stdin).get("testFailures", []):
 run_unit() { xcrun swift test --scratch-path build/swiftpm; }
 
 ui_attempt() {
-  local status=0 recorder=""
-  rm -rf build/ui.xcresult
+  local status=0
+  rm -rf build/ui.xcresult build/media
   xcrun simctl bootstatus "$ui_device" -b
-  if [[ "${RECORD:-1}" == 1 ]]; then
-    xcrun simctl io "$ui_device" recordVideo --codec h264 --force build/flow-full.mp4 &
-    recorder=$!
-  fi
+  # The scheme tells Xcode to record every UI test, even ones that pass.
   xcode test-without-building -destination "id=$ui_device" \
     -only-testing:RankerAppUITests -resultBundlePath build/ui.xcresult || status=$?
-  if [[ -n "$recorder" ]]; then
-    kill -INT "$recorder" 2>/dev/null || true
-    wait "$recorder" || true
-    avconvert --source build/flow-full.mp4 --output build/media/flow.mp4 --preset Preset960x540 --replace ||
-      cp build/flow-full.mp4 build/media/flow.mp4
+  if [[ "$status" != 0 ]]; then
+    show_failures build/ui.xcresult
+    # Making clips is slow, so don't do it for an attempt that's about to be replaced.
+    [[ "$1" == last ]] || return "$status"
   fi
-  [[ "$status" == 0 ]] || show_failures build/ui.xcresult
-  python3 scripts/export-screenshots.py build/ui.xcresult build/media || status=1
+  python3 scripts/export-media.py build/ui.xcresult build/media || status=1
   return "$status"
 }
 
 # Slow CI machines sometimes fail to start the test at all, so try twice. The warning keeps
 # retries visible: a test that often needs one should be fixed.
 run_ui() {
-  ui_attempt && return
+  ui_attempt first && return
   echo "::warning::The UI test failed once and is being retried"
-  ui_attempt
+  ui_attempt last
 }
 
 prepare_ui() {
   local udids
   udids="$(iphone_udids)"
   ui_device="${udids%%$'\n'*}"
-  rm -rf build/media
-  mkdir -p build/media
   xcode build-for-testing -destination "id=$ui_device"
 }
 

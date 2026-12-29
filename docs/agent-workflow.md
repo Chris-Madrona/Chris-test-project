@@ -74,7 +74,7 @@ A priority label set by a maintainer always wins. Break ties by what unblocks ot
 | Check | What it covers | When it runs | Typical time |
 |---|---|---|---|
 | `unit` | Unit tests, and compiling the app and UI tests for iOS | Every push | 3 minutes |
-| `ui` | The simulator walkthrough, screenshots and recording | When `run-walkthrough` is added | 20 to 40 minutes |
+| `ui` | The simulator walkthrough, with a clip and screenshots of each feature | When `run-walkthrough` is added | 20 to 40 minutes |
 
 - Both must pass on the latest commit before a merge. A PR that only changes documentation passes both
   without running them.
@@ -104,4 +104,6 @@ A job that is `cancelled` with no log never got a machine: re-run it with
 `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`, up to twice.
 
 Cloud sessions can't download CI artifacts. View screenshots through the image links in the PR's
-media comment (`raw.githubusercontent.com`), and read failures from the job logs.
+media comment (`raw.githubusercontent.com`), and read failures from the job logs. The comment also has
+an animated `clip.gif` of each feature. Reading it may show only its first frame, so judge by the
+screenshots and pass the clip on to the maintainer.
