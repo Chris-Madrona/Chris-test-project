@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage: scripts/test.sh [unit|ui|all]   (default: all, which runs both at once)
-# UI screenshots and a recording are saved to build/media.
+# UI screenshots and a recording are saved to build/media. Set RECORD=0 to skip the recording.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
@@ -35,20 +35,33 @@ run_unit() {
   return "$status"
 }
 
-run_ui() {
-  local status=0 recorder
+ui_attempt() {
+  local status=0 recorder=""
+  rm -rf build/ui.xcresult
   xcrun simctl bootstatus "$ui_device" -b
-  xcrun simctl io "$ui_device" recordVideo --codec h264 --force build/flow-full.mp4 &
-  recorder=$!
+  if [[ "${RECORD:-1}" == 1 ]]; then
+    xcrun simctl io "$ui_device" recordVideo --codec h264 --force build/flow-full.mp4 &
+    recorder=$!
+  fi
   xcode test-without-building -destination "id=$ui_device" \
     -only-testing:RankerAppUITests -resultBundlePath build/ui.xcresult || status=$?
-  kill -INT "$recorder" 2>/dev/null || true
-  wait "$recorder" || true
-  avconvert --source build/flow-full.mp4 --output build/media/flow.mp4 --preset Preset960x540 --replace ||
-    cp build/flow-full.mp4 build/media/flow.mp4
+  if [[ -n "$recorder" ]]; then
+    kill -INT "$recorder" 2>/dev/null || true
+    wait "$recorder" || true
+    avconvert --source build/flow-full.mp4 --output build/media/flow.mp4 --preset Preset960x540 --replace ||
+      cp build/flow-full.mp4 build/media/flow.mp4
+  fi
   [[ "$status" == 0 ]] || show_failures build/ui.xcresult
   python3 scripts/export-screenshots.py build/ui.xcresult build/media || status=1
   return "$status"
+}
+
+# Slow CI machines sometimes fail to start the test at all, so try twice. The warning keeps
+# retries visible: a test that often needs one should be fixed.
+run_ui() {
+  ui_attempt && return
+  echo "::warning::The UI test failed once and is being retried"
+  ui_attempt
 }
 
 xcode build-for-testing -destination "id=$unit_device"

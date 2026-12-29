@@ -23,8 +23,8 @@ problem, give the file and line, what goes wrong and in what situation. Separate
 fixed from optional suggestions, and return a PR only for the first kind. Don't invent problems to
 look thorough.
 
-- **Changes needed:** leave the PR as a draft and return your list.
-- **Pass:** correct the PR's "How to test" steps if needed, then mark it ready for review.
+- **Changes needed:** keep the `agent-working` label and return your list.
+- **Pass:** correct the PR's "How to test" steps if needed, then replace `agent-working` with `ready-for-you`.
 
 Don't push code to the branch. GitHub won't let this account approve its own PR, so the comment and
-the ready state are the verdict.
+the label are the verdict.

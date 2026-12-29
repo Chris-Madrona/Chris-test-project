@@ -10,8 +10,8 @@ checks, reviews and media comments, issues labelled `needs-info` or `blocked`, t
 issues, any open `[reflection]` PR, and PRs merged since the last summary.
 
 If there's no `[nightly]` comment from the last 12 hours, say so first: the build failed or didn't
-run. Check facts on GitHub rather than trusting the nightly report. Never call a PR ready unless its
-checks pass on the latest commit.
+run. Check facts on GitHub rather than trusting the nightly report. Never call a PR ready unless it's
+labelled `ready-for-you` and its checks pass on the latest commit.
 
 **Write**, leaving out empty sections:
 

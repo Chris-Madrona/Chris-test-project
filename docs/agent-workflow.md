@@ -28,7 +28,9 @@ The maintainers are `Chris-Madrona` and `Chrisjung14`. Agents post through `Chri
 | `ready` | Clear enough to build without asking anyone |
 | `needs-info` | Waiting for a maintainer to answer a question |
 | `too-big` | Needs splitting into smaller issues |
-| `in-progress` | An agent has a PR open |
+| `in-progress` | An agent has a PR open for this issue |
+| `agent-working` | On a PR: agents are still building or reviewing it |
+| `ready-for-you` | On a PR: it passed agent review and awaits a maintainer |
 | `blocked` | An agent tried and got stuck; the reason is in a comment |
 | `agent-proposed` | Suggested by an agent. A maintainer removes this label to accept it |
 | `approved` | A maintainer accepted someone else's issue |
@@ -58,7 +60,8 @@ A priority label set by a maintainer always wins. Break ties by what unblocks ot
 
 ## Limits
 
-- Start at most **2** new issues a night, and **none** while 3 or more PRs await a maintainer.
+- Start no new issues if 3 or more PRs are `ready-for-you` when the night's work is chosen. Otherwise
+  there is no limit on how many to start.
 - At most **3** rounds between build and review. Then label the issue `blocked` and explain why.
 - One issue per PR, on a branch named `claude/issue-<number>`.
 - Never merge, push to `main`, change repo settings, add paid services or weaken tests.
@@ -70,6 +73,19 @@ A priority label set by a maintainer always wins. Break ties by what unblocks ot
 Use `gh`. In cloud sessions `gh auth status` can report an invalid token even when access works, so
 check with `gh api user` instead. If writes return 403, the Claude GitHub App has lost access to this
 repo: stop and say so.
+
+**Cloud sessions refuse GraphQL**, which `gh pr create`, `gh pr view`, `gh pr ready`, `gh issue list` and
+similar commands use. Call the REST API instead, for example:
+
+- `gh api repos/{owner}/{repo}/pulls -f title=... -f head=... -f base=main -F body=@file`
+- `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`
+- `gh api repos/{owner}/{repo}/issues/<number>/labels -f 'labels[]=ready'`
+
+A draft can't be marked ready through REST, so agents open normal PRs and use the `agent-working` and
+`ready-for-you` labels.
+
+CI takes about 20 minutes. A check that is `cancelled` with no log never got a machine: re-run it with
+`gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`, up to twice.
 
 Cloud sessions can't download CI artifacts. View screenshots through the image links in the PR's
 media comment (`raw.githubusercontent.com`), and read failures from the job logs.
