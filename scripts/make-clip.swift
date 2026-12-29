@@ -9,7 +9,8 @@ import UniformTypeIdentifiers
 let framesPerSecond = 10
 let longestPause = 8 // frames
 let gifStep = 2 // The GIF keeps every second frame.
-let maxGifFrames = 300 // One minute, to keep the file small.
+let maxGifFrames = 225 // 45 seconds. A longer clip plays faster in the GIF, so the ending is never lost.
+let clipWidth = 480
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data("make-clip: \(message)\n".utf8))
@@ -41,7 +42,8 @@ func scaled(_ image: CGImage, width: Int) -> CGImage {
     return result
 }
 
-// A tiny grayscale copy, used to tell whether anything moved.
+// A tiny grayscale copy, used to tell whether anything moved. A blinking text cursor covers only a few
+// of its pixels, so it doesn't count.
 func fingerprint(_ image: CGImage) -> [UInt8] {
     let target = context(width: 64, height: 138, gray: true)
     target.interpolationQuality = .medium
@@ -51,12 +53,18 @@ func fingerprint(_ image: CGImage) -> [UInt8] {
 }
 
 func moved(_ a: [UInt8], _ b: [UInt8]) -> Bool {
-    zip(a, b).lazy.filter { abs(Int($0) - Int($1)) > 10 }.prefix(3).count == 3
+    zip(a, b).lazy.filter { abs(Int($0) - Int($1)) > 10 }.prefix(10).count == 10
 }
 
 let reader = try AVAssetReader(asset: asset)
-let output = AVAssetReaderTrackOutput(
-    track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+// Frames are shrunk as they're decoded, which is much faster than handling them at full size.
+let size = try await track.load(.naturalSize)
+let clipHeight = Int((size.height / size.width * Double(clipWidth) / 2).rounded()) * 2
+let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+    kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+    kCVPixelBufferWidthKey as String: clipWidth, kCVPixelBufferHeightKey as String: clipHeight,
+])
+output.alwaysCopiesSampleData = false
 reader.add(output)
 guard reader.startReading() else { fail("could not read the recording") }
 
@@ -80,8 +88,7 @@ var written = 0
     writer = (made, input, adaptor)
 }
 
-@MainActor func write(_ frame: CGImage) async throws {
-    let image = scaled(frame, width: 480)
+@MainActor func write(_ image: CGImage) async throws {
     if writer == nil { try startWriter(for: image) }
     guard let (_, input, adaptor) = writer, let pool = adaptor.pixelBufferPool else { fail("no pixel buffers") }
     while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
@@ -91,7 +98,7 @@ var written = 0
     ciContext.render(CIImage(cgImage: image), to: buffer)
     guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(written), timescale: CMTimeScale(framesPerSecond)))
     else { fail("could not write a frame") }
-    if written % gifStep == 0, gifFrames.count < maxGifFrames { gifFrames.append(scaled(image, width: 270)) }
+    if written % gifStep == 0 { gifFrames.append(scaled(image, width: 270)) }
     written += 1
 }
 
@@ -132,6 +139,10 @@ input.markAsFinished()
 await made.finishWriting()
 guard made.status == .completed else { fail("could not finish the clip") }
 
+if gifFrames.count > maxGifFrames {
+    let last = gifFrames.count - 1
+    gifFrames = (0..<maxGifFrames).map { gifFrames[$0 * last / (maxGifFrames - 1)] }
+}
 let gifURL = folder.appending(path: "clip.gif")
 guard let gif = CGImageDestinationCreateWithURL(gifURL as CFURL, UTType.gif.identifier as CFString, gifFrames.count, nil)
 else { fail("could not create the GIF") }

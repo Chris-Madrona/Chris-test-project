@@ -31,7 +31,11 @@ ui_attempt() {
   # The scheme tells Xcode to record every UI test, even ones that pass.
   xcode test-without-building -destination "id=$ui_device" \
     -only-testing:RankerAppUITests -resultBundlePath build/ui.xcresult || status=$?
-  [[ "$status" == 0 ]] || show_failures build/ui.xcresult
+  if [[ "$status" != 0 ]]; then
+    show_failures build/ui.xcresult
+    # Making clips is slow, so don't do it for an attempt that's about to be replaced.
+    [[ "$1" == last ]] || return "$status"
+  fi
   python3 scripts/export-media.py build/ui.xcresult build/media || status=1
   return "$status"
 }
@@ -39,9 +43,9 @@ ui_attempt() {
 # Slow CI machines sometimes fail to start the test at all, so try twice. The warning keeps
 # retries visible: a test that often needs one should be fixed.
 run_ui() {
-  ui_attempt && return
+  ui_attempt first && return
   echo "::warning::The UI test failed once and is being retried"
-  ui_attempt
+  ui_attempt last
 }
 
 prepare_ui() {
