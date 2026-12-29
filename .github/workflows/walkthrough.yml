@@ -98,6 +98,10 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          CHANGED_TESTS=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+            --jq '.[] | select(.status != "removed") | .filename' |
+            sed -n 's|^RankerAppUITests/\(.*\)\.swift$|\1|p')
+          export CHANGED_TESTS
           scripts/publish-media.sh media "$PR" "$SHA" > comment.md
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ci-media -->"))) | .id' | head -1)

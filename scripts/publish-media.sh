@@ -1,5 +1,6 @@
 #!/bin/bash
 # CI only. Usage: publish-media.sh <media folder> <PR number> <commit SHA>
+# Set CHANGED_TESTS to the names of the UI test files this PR changes, one per line.
 # Adds media to the ci-media branch, drops anything older than 30 days, and
 # prints the PR comment. The branch is always one commit, so it can't bloat the repo.
 set -euo pipefail
@@ -26,20 +27,10 @@ done
 
 target="pr-$pr/$(date -u +%Y%m%d)-${sha:0:12}"
 mkdir -p "$work/$target"
-cp "$media"/*.png "$media"/*.mp4 "$work/$target/" 2>/dev/null || true
+cp -R "$media"/. "$work/$target/"
 git_media add -A
 git_media -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
   commit -q -m "CI media"
 git_media push -q --force origin ci-media
 
-base="https://raw.githubusercontent.com/$repo/ci-media/$target"
-echo "<!-- ci-media -->"
-echo "### Screenshots for ${sha:0:7}"
-echo
-for image in "$work/$target"/*.png; do
-  [[ -f "$image" ]] && echo "<img src=\"$base/$(basename "$image")\" width=\"200\" alt=\"$(basename "$image" .png)\">"
-done
-if [[ -f "$work/$target/flow.mp4" ]]; then
-  echo
-  echo "[Screen recording](https://github.com/$repo/blob/ci-media/$target/flow.mp4)"
-fi
+python3 "$(dirname "$0")/media-comment.py" "$work/$target" "$repo" "$target" "$sha"

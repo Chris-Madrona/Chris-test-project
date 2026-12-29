@@ -17,14 +17,18 @@ labelled `ready-for-you` and its checks pass on the latest commit.
 
 1. One sentence: what needs you today, or that nothing does.
 2. **Ready to review:** for each PR, the link, what changes for someone using the app, how to test it
-   in 1 to 3 steps, screenshots, the recording, any risk, and `scripts/preview.sh <number>`.
+   in 1 to 3 steps, the clip and screenshots, any risk, and `scripts/preview.sh <number>`.
 3. **Questions for you:** the question, a recommended answer and a link.
 4. **Stuck:** what and why.
 5. **Next up:** the issues likely to be built tonight.
 
+**Clips and screenshots:** for each PR, copy the images under "What this PR changes" in its media
+comment, with the `clip.gif` first and larger so it plays inline, then the screenshots, then the link to
+the full-size clip. In the short version, link to the clip next to each PR.
+
 **Deliver:**
 
-- Post the full version with inline screenshots on the `digest` issue, starting with
+- Post the full version, with clips and screenshots inline, on the `digest` issue, starting with
   `[summary] <date>`.
 - End this session with the short version as your final message, linking to the full one. The
   maintainer reads this in the Claude app.

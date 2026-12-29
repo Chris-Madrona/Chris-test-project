@@ -33,5 +33,8 @@
   don't import it, and make sure those files also compile for macOS.
 - The UI test uses its own on-disk store (`--ui-testing`, plus `--reset-store` to clear it), so it can
   check that data survives a relaunch. Screenshots named like `01-categories` appear on the PR.
+- Xcode records every UI test, and `scripts/export-media.py` turns each recording into a short clip with
+  the waits cut out. Clips of the UI tests a PR adds or changes go at the top of its media comment, so
+  each feature gets its own file in `RankerAppUITests`, with a class of the same name.
 - CI uses the default Xcode on GitHub's `macos-26-intel` runner, currently Xcode 26.6 and iOS 26.5.
   Code must build there and in Xcode 27. These machines are slow, so UI tests need generous waits.

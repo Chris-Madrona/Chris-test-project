@@ -25,6 +25,7 @@ If anything must be fixed, return the PR now, without running the walkthrough.
    `docs/agent-workflow.md` for how to read it and when to try again. If the change caused a failure,
    return the PR.
 7. **Experience:** view the screenshots in the media comment, and make sure they're from this commit.
+   A visible change must have its own clip under "What this PR changes"; return the PR if it doesn't.
    Check layout, wording, empty states, Dynamic Type, dark mode and VoiceOver labels where they apply.
 
 Post one comment starting with `[review] Round N:` and then **Pass** or **Changes needed**. For each
