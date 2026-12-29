@@ -12,11 +12,6 @@ final class SublistDeletionUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Books"].waitForExistence(timeout: 60))
         app.staticTexts["Books"].tap()
 
-        // The main list offers no Delete action.
-        XCTAssertTrue(row("All Books", in: app).waitForExistence(timeout: 15))
-        swipe("All Books", in: app)
-        XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 3))
-
         // An empty sublist goes at once.
         addSublist("Fantasy", in: app)
         swipeAndTapDelete("Fantasy", in: app)
@@ -51,6 +46,11 @@ final class SublistDeletionUITests: XCTestCase {
         XCTAssertTrue(row("Sci-fi", in: app).waitForNonExistence(timeout: 15))
         XCTAssertTrue(row("All Books", in: app).exists)
         capture("09-deleted")
+
+        // The main list offers no Delete for the same drag. This comes last because iOS treats
+        // a drag on a row without actions as a tap, which opens the list.
+        swipe("All Books", in: app)
+        XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 5))
     }
 
     private func row(_ title: String, in app: XCUIApplication) -> XCUIElement {
