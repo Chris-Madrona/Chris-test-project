@@ -31,6 +31,7 @@ The maintainers are `Chris-Madrona` and `Chrisjung14`. Agents post through `Chri
 | `in-progress` | An agent has a PR open for this issue |
 | `agent-working` | On a PR: agents are still building or reviewing it |
 | `ready-for-you` | On a PR: it passed agent review and awaits a maintainer |
+| `run-walkthrough` | On a PR: starts the simulator walkthrough. Removed automatically once it starts |
 | `blocked` | An agent tried and got stuck; the reason is in a comment |
 | `agent-proposed` | Suggested by an agent. A maintainer removes this label to accept it |
 | `approved` | A maintainer accepted someone else's issue |
@@ -68,6 +69,22 @@ A priority label set by a maintainer always wins. Break ties by what unblocks ot
 - Only the weekly reflection may change `CLAUDE.md`, `.claude/`, `.github/workflows/` or this file,
   unless a `ready` issue asks for exactly that.
 
+## Checks
+
+| Check | What it covers | When it runs | Typical time |
+|---|---|---|---|
+| `unit` | Unit tests, and compiling the app and UI tests for iOS | Every push | 3 minutes |
+| `ui` | The simulator walkthrough, screenshots and recording | When `run-walkthrough` is added | 20 to 40 minutes |
+
+- Both must pass on the latest commit before a merge. A PR that only changes documentation passes both
+  without running them.
+- `ui` stays pending until requested. **That's normal while building, not a failure.** Request it once
+  per PR, after the code passes review. A new commit needs a new run, so finish code changes first.
+- `ui` is a commit status, not a check run. Read it with `gh api repos/{owner}/{repo}/commits/<sha>/status`,
+  and `unit` with `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`.
+- If `ui` fails, read the `walkthrough` job's log. If the cause is the slow machine and not the change,
+  add the label again, at most twice.
+
 ## GitHub access
 
 Use `gh`. In cloud sessions `gh auth status` can report an invalid token even when access works, so
@@ -78,13 +95,12 @@ repo: stop and say so.
 similar commands use. Call the REST API instead, for example:
 
 - `gh api repos/{owner}/{repo}/pulls -f title=... -f head=... -f base=main -F body=@file`
-- `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`
 - `gh api repos/{owner}/{repo}/issues/<number>/labels -f 'labels[]=ready'`
 
 A draft can't be marked ready through REST, so agents open normal PRs and use the `agent-working` and
 `ready-for-you` labels.
 
-CI takes about 20 minutes. A check that is `cancelled` with no log never got a machine: re-run it with
+A job that is `cancelled` with no log never got a machine: re-run it with
 `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`, up to twice.
 
 Cloud sessions can't download CI artifacts. View screenshots through the image links in the PR's

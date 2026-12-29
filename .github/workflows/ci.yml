@@ -1,81 +1,68 @@
 name: CI
 
+# Runs on every push to a PR. Two checks are required to merge:
+#   unit  Unit tests and an iOS compile, from this workflow.
+#   ui    The simulator walkthrough. It's slow, so walkthrough.yml runs it on request.
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
-  # Intel, because GitHub often has no free Apple silicon Macs and cancels jobs after 15 minutes.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+      statuses: write
+    outputs:
+      app: ${{ steps.files.outputs.app }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: See whether anything besides documentation changed
+        id: files
+        run: |
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')
+          if grep -qvE '^docs/|^\.claude/skills/|^\.github/ISSUE_TEMPLATE/|\.md$' <<< "$files"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set the starting state of the ui check
+        # Forks get a read-only token, so their PRs can't pass ui and a maintainer has to step in.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          APP: ${{ steps.files.outputs.app }}
+        run: |
+          if [[ "$APP" == false ]]; then
+            state=success; description="Not needed: only documentation changed"
+          else
+            existing=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/status" \
+              --jq '[.statuses[] | select(.context == "ui")] | length')
+            [[ "$existing" == 0 ]] || exit 0
+            state=pending; description="Add the run-walkthrough label once the code passes review"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --silent \
+            -f context=ui -f state="$state" -f description="$description"
+
+  # When this is skipped, GitHub counts it as passed.
   unit:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    # Intel, because GitHub often has no free Apple silicon Macs and cancels jobs after 15 minutes.
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: scripts/test.sh unit
-
-  ui:
-    runs-on: macos-26-intel
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - run: scripts/test.sh ui
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: media
-          path: build/media
-          retention-days: 7
-
-  media:
-    needs: ui
-    # Runs even when UI tests fail, since that's when screenshots help most. Never for forks.
-    if: >-
-      !cancelled() && github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    concurrency:
-      group: ci-media
-      queue: max
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      # The base branch's script runs here, because this job can write to the repo.
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: media
-          path: media
-      - name: Publish media and comment on the PR
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [[ ! -x scripts/publish-media.sh ]]; then
-            echo "The base branch has no publish script yet; media is in this run's artifacts."
-            exit 0
-          fi
-          scripts/publish-media.sh media "$PR" "$SHA" > comment.md
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ci-media -->"))) | .id' | head -1)
-          if [[ -n "$id" ]]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md --silent
-          else
-            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
-          fi
