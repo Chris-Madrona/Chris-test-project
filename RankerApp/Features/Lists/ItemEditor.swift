@@ -20,6 +20,7 @@ struct ItemEditor: View {
     @FocusState private var isTitleFocused: Bool
     @State private var title: String
     @State private var note: String
+    @State private var hasAddedItems = false
 
     init(list: RankList, mode: Mode) {
         self.list = list
@@ -40,12 +41,19 @@ struct ItemEditor: View {
                 TextField("Title", text: $title)
                     .focused($isTitleFocused)
                 TextField("Note (optional)", text: $note, axis: .vertical)
+                if isAdding {
+                    Section {
+                        Button("Save and Add Another", action: saveAndAddAnother)
+                            .disabled(title.nonBlank == nil)
+                    }
+                }
             }
             .navigationTitle(isAdding ? "Add Item" : "Edit Item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    // Items already added stay, so "Cancel" would be misleading after the first one.
+                    Button(hasAddedItems ? "Close" : "Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
@@ -67,5 +75,13 @@ struct ItemEditor: View {
         case .edit(let item): item.update(title: title, note: note)
         }
         dismiss()
+    }
+
+    private func saveAndAddAnother() {
+        guard list.addItem(title: title, note: note) != nil else { return }
+        title = ""
+        note = ""
+        hasAddedItems = true
+        isTitleFocused = true
     }
 }
