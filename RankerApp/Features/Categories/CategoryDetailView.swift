@@ -5,6 +5,8 @@ struct CategoryDetailView: View {
 
     @State private var isAddingSublist = false
     @State private var newTitle = ""
+    @State private var isRenamingSublist = false
+    @State private var sublistToRename: RankList?
     @State private var isConfirmingDeletion = false
     @State private var deletion: SublistDeletion?
 
@@ -25,6 +27,7 @@ struct CategoryDetailView: View {
                                 requestDeletion(of: list)
                             }
                             .tint(.red)
+                            Button("Rename", systemImage: "pencil") { requestNewName(for: list) }
                         }
                 }
 
@@ -41,12 +44,24 @@ struct CategoryDetailView: View {
             Button("Create") { category.addSublist(title: newTitle) }
                 .disabled(newTitle.nonBlank == nil)
         }
+        .alert("Rename Sublist", isPresented: $isRenamingSublist, presenting: sublistToRename) { list in
+            TextField("Name", text: $newTitle)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { list.rename(to: newTitle) }
+                .disabled(newTitle.nonBlank == nil)
+        }
         .alert(deletion?.title ?? "", isPresented: $isConfirmingDeletion, presenting: deletion) { deletion in
             Button("Cancel", role: .cancel) {}
             Button("Delete", role: .destructive) { delete(deletion.list) }
         } message: { deletion in
             Text(deletion.message)
         }
+    }
+
+    private func requestNewName(for list: RankList) {
+        newTitle = list.title
+        sublistToRename = list
+        isRenamingSublist = true
     }
 
     /// Asks first if the sublist has items.
