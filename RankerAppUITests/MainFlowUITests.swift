@@ -16,8 +16,7 @@ final class MainFlowUITests: XCTestCase {
         app.buttons["New Sublist"].tap()
         let nameField = app.alerts.textFields.firstMatch
         XCTAssertTrue(nameField.waitForExistence(timeout: 15))
-        nameField.tap()
-        nameField.typeText("Sci-fi")
+        nameField.enter("Sci-fi")
         app.alerts.buttons["Create"].tap()
         XCTAssertTrue(app.staticTexts["Sci-fi"].waitForExistence(timeout: 15))
         capture("02-category")
@@ -27,11 +26,12 @@ final class MainFlowUITests: XCTestCase {
         assertRanking(["Dune", "Neuromancer", "Hyperion"], in: app)
         capture("03-ranked-list")
 
-        // Drop on the first row, since letting go outside the list cancels the move. Hold there first:
-        // slow CI machines need time to make room, and dropping early also cancels it.
+        // Drop on the first row, since letting go outside the list cancels the move. Hold for a long time
+        // at both ends: recordings from slow CI machines show nothing being drawn for seconds after the row
+        // lifts, and a drag that finished in that time put the row back where it was (#10).
         let source = app.buttons["Rank 3, Hyperion"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let target = app.buttons["Rank 1, Dune"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
-        source.press(forDuration: 2, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 3)
+        source.press(forDuration: 8, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 8)
         assertRanking(["Hyperion", "Dune", "Neuromancer"], in: app)
         capture("04-reordered")
 
@@ -52,17 +52,34 @@ final class MainFlowUITests: XCTestCase {
         app.buttons["Add Item"].tap()
         let field = app.textFields["Title"]
         XCTAssertTrue(field.waitForExistence(timeout: 15))
-        field.tap()
-        field.typeText(title)
+        field.enter(title)
         app.buttons["Save"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 15))
     }
 
+    /// Waits for the list to hold exactly these items, in this order from top to bottom.
     private func assertRanking(_ titles: [String], in app: XCUIApplication, line: UInt = #line) {
-        for (index, title) in titles.enumerated() {
-            let row = app.buttons["Rank \(index + 1), \(title)"]
-            XCTAssertTrue(row.waitForExistence(timeout: 15), "\(title) should be ranked \(index + 1)", line: line)
+        let expected = titles.enumerated().map { "Rank \($0.offset + 1), \($0.element)" }
+        let deadline = Date.now.addingTimeInterval(60)
+        var rows: [String] = []
+        repeat {
+            rows = rankedRows(in: app)
+            if rows == expected { return }
+            _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Pause")], timeout: 1)
+        } while Date.now < deadline
+        XCTFail("Expected \(expected), but found \(rows)", line: line)
+    }
+
+    /// Reads the whole screen at once, because each query can take many seconds on CI.
+    private func rankedRows(in app: XCUIApplication) -> [String] {
+        guard let root = try? app.snapshot() else { return [] }
+        var rows: [any XCUIElementSnapshot] = []
+        var remaining: [any XCUIElementSnapshot] = [root]
+        while let element = remaining.popLast() {
+            remaining.append(contentsOf: element.children)
+            if element.elementType == .button, element.label.hasPrefix("Rank ") { rows.append(element) }
         }
+        return rows.sorted { $0.frame.minY < $1.frame.minY }.map(\.label)
     }
 
     private func capture(_ name: String) {
