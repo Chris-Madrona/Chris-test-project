@@ -52,8 +52,8 @@ final class MainFlowUITests: XCTestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 15))
     }
 
-    /// Drags with the handle that Edit shows. Holding a row to lift it also reorders, but on CI iOS often
-    /// puts that row back without moving it, even after a long hold (#10).
+    /// Drags with the handle that Edit shows. On CI this sometimes leaves the order unchanged, as holding a
+    /// row to lift it did, and the cause isn't known (#10). Don't retry it here: that could hide a real bug.
     private func drag(_ row: String, onto other: String, in app: XCUIApplication) {
         let start = app.buttons[row].frame
         let end = app.buttons[other].frame

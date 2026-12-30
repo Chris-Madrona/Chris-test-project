@@ -8,12 +8,31 @@ extension XCUIElement {
         var typed = ""
         for _ in 1...3 {
             typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + text)
-            let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: self)
-            if XCTWaiter().wait(for: [arrived], timeout: 10) == .completed { return }
-            // An empty field reports its placeholder as its value.
-            let current = value as? String ?? ""
-            typed = current == placeholderValue ? "" : current
+            typed = waitForTyping(of: text) {
+                // An empty field reports its placeholder as its value.
+                let current = self.value as? String ?? ""
+                return current == self.placeholderValue ? "" : current
+            } ?? ""
+            if typed == text { return }
         }
         XCTFail("Typed \(text), but the field holds “\(typed)”", file: file, line: line)
     }
+}
+
+/// Reads a field until it holds the text, or until it hasn't changed for 10 seconds, and returns what it
+/// holds. On slow machines text can still be arriving long after it was typed, and typing it again too
+/// early doubles it.
+@MainActor
+func waitForTyping(of text: String, read: () -> String?) -> String? {
+    var latest = read()
+    var lastChange = Date.now
+    let deadline = Date.now.addingTimeInterval(60)
+    while latest != text, Date.now.timeIntervalSince(lastChange) < 10, Date.now < deadline {
+        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Pause")], timeout: 1)
+        if let current = read(), current != latest {
+            latest = current
+            lastChange = .now
+        }
+    }
+    return latest
 }

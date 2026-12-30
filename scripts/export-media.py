@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Usage: export-media.py <result bundle> <output folder>
+"""Usage: export-media.py [--failed] <result bundle> <output folder>
 
 Makes one folder per UI test, holding its screenshots (such as 01-categories.png) and a clip.
+
+With --failed, it only makes a "<test>-first-attempt" folder for each test that failed. That holds the
+uncut recording and the time of each step (activities.json), because clips cut out the waits.
 """
 import json
 import re
@@ -11,8 +14,36 @@ import sys
 import tempfile
 from pathlib import Path
 
-result, output = sys.argv[1], Path(sys.argv[2])
+arguments = sys.argv[1:]
+only_failed = arguments[0] == "--failed"
+result, output = arguments[-2], Path(arguments[-1])
 scripts = Path(__file__).resolve().parent
+# These files are pushed to a branch, and GitHub rejects files over 100 MB.
+max_recording_bytes = 50_000_000
+
+
+def test_results(*command):
+    return subprocess.run(["xcrun", "xcresulttool", "get", "test-results", *command, "--path", result, "--compact"],
+                          check=True, capture_output=True, text=True).stdout
+
+
+def keep_failed_attempt(test, exported, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    for attachment in test["attachments"]:
+        name = attachment["suggestedHumanReadableName"]
+        source = exported / attachment["exportedFileName"]
+        screenshot = re.match(r"(\d\d-[a-z0-9-]+)_\d+_", name)
+        if screenshot:
+            shutil.copy(source, folder / f"{screenshot[1]}{source.suffix}")
+        elif name.startswith("Screen Recording"):
+            size = source.stat().st_size
+            print(f"{folder.name}: {size / 1_000_000:.1f} MB recording")
+            if size <= max_recording_bytes:
+                shutil.copy(source, folder / f"recording{source.suffix}")
+            else:
+                print("::warning::The first attempt's recording is too big to keep")
+    (folder / "activities.json").write_text(test_results("activities", "--test-id", test["testIdentifier"]))
+
 
 with tempfile.TemporaryDirectory() as temporary:
     exported = Path(temporary) / "attachments"
@@ -21,6 +52,13 @@ with tempfile.TemporaryDirectory() as temporary:
         ["xcrun", "xcresulttool", "export", "attachments", "--path", result, "--output-path", exported],
         check=True, stdout=subprocess.DEVNULL,
     )
+    if only_failed:
+        failed = [failure["testName"] for failure in json.loads(test_results("summary"))["testFailures"]]
+        for test in json.loads((exported / "manifest.json").read_text()):
+            if test["testIdentifier"].split("/")[-1] in failed:
+                name = re.sub(r"[^A-Za-z0-9_.]", "", test["testIdentifier"].replace("/", "."))
+                keep_failed_attempt(test, exported, output / f"{name}-first-attempt")
+        sys.exit()
     # Newer SDKs deprecate the video calls that older ones still need, so hide those warnings.
     subprocess.run(["xcrun", "swiftc", "-O", "-suppress-warnings", scripts / "make-clip.swift", "-o", maker], check=True)
     screenshots = clips = 0

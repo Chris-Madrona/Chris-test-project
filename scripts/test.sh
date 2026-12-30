@@ -26,15 +26,19 @@ run_unit() { xcrun swift test --scratch-path build/swiftpm; }
 
 ui_attempt() {
   local status=0
-  rm -rf build/ui.xcresult build/media
+  rm -rf build/ui.xcresult
   xcrun simctl bootstatus "$ui_device" -b
   # The scheme tells Xcode to record every UI test, even ones that pass.
   xcode test-without-building -destination "id=$ui_device" \
     -only-testing:RankerAppUITests -resultBundlePath build/ui.xcresult || status=$?
   if [[ "$status" != 0 ]]; then
     show_failures build/ui.xcresult
-    # Making clips is slow, so don't do it for an attempt that's about to be replaced.
-    [[ "$1" == last ]] || return "$status"
+    # Making clips is slow, so an attempt that's about to be replaced only keeps what failed, as recorded.
+    if [[ "$1" == first ]]; then
+      python3 scripts/export-media.py --failed build/ui.xcresult build/media ||
+        echo "::warning::Could not keep the first attempt's recording"
+      return "$status"
+    fi
   fi
   python3 scripts/export-media.py build/ui.xcresult build/media || status=1
   return "$status"
@@ -43,6 +47,7 @@ ui_attempt() {
 # Slow CI machines sometimes fail to start the test at all, so try twice. The warning keeps
 # retries visible: a test that often needs one should be fixed.
 run_ui() {
+  rm -rf build/media
   ui_attempt first && return
   echo "::warning::The UI test failed once and is being retried"
   ui_attempt last
