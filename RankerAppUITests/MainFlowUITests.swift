@@ -26,7 +26,7 @@ final class MainFlowUITests: XCTestCase {
         assertRanking(["Dune", "Neuromancer", "Hyperion"], in: app)
         capture("03-ranked-list")
 
-        moveBottomRowToTop(in: app)
+        drag("Rank 3, Hyperion", onto: "Rank 1, Dune", in: app)
         assertRanking(["Hyperion", "Dune", "Neuromancer"], in: app)
         capture("04-reordered")
 
@@ -54,18 +54,19 @@ final class MainFlowUITests: XCTestCase {
 
     /// Drags with the handle that Edit shows. Holding a row to lift it also reorders, but on CI iOS often
     /// puts that row back without moving it, even after a long hold (#10).
-    private func moveBottomRowToTop(in app: XCUIApplication) {
+    private func drag(_ row: String, onto other: String, in app: XCUIApplication) {
+        let start = app.buttons[row].frame
+        let end = app.buttons[other].frame
         app.buttons["Edit"].tap()
         let done = app.buttons["Done"]
         XCTAssertTrue(done.waitForExistence(timeout: 30), "Edit should show the reorder handles")
         capture("03-ready-to-drag")
 
-        // The handle is just inside each row's trailing edge. Drop on the first row, since letting go
-        // outside the list cancels the move.
-        let handle = CGVector(dx: -28, dy: 0)
-        let edge = CGVector(dx: 1, dy: 0.5)
-        let source = app.cells.element(boundBy: 2).coordinate(withNormalizedOffset: edge).withOffset(handle)
-        let target = app.cells.element(boundBy: 0).coordinate(withNormalizedOffset: edge).withOffset(handle)
+        // The handle appears at the trailing end of each row, and rows keep their height. Drop on the
+        // other row, since letting go outside the list cancels the move.
+        let corner = app.coordinate(withNormalizedOffset: .zero)
+        let source = corner.withOffset(CGVector(dx: start.maxX - 12, dy: start.midY))
+        let target = corner.withOffset(CGVector(dx: end.maxX - 12, dy: end.midY))
         source.press(forDuration: 1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 2)
         done.tap()
         XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 30))
