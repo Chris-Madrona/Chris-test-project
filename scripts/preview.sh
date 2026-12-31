@@ -16,6 +16,13 @@ else
   git worktree add -q --detach "$folder" "$commit"
 fi
 
+# The TMDB token isn't in git, so copy it over. Remove an old copy first, in case it was deleted here.
+rm -f "$folder/Config/Secrets.xcconfig"
+if [[ -f Config/Secrets.xcconfig ]]; then
+  mkdir -p "$folder/Config"
+  cp Config/Secrets.xcconfig "$folder/Config/"
+fi
+
 device="$(iphone_udids | head -1)"
 xcodebuild build -project "$folder/RankerApp.xcodeproj" -scheme RankerApp -destination "id=$device" \
   -derivedDataPath "$folder/build/DerivedData" CODE_SIGNING_ALLOWED=NO -quiet

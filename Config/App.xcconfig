@@ -1,0 +1,4 @@
+// Build settings for the app. The TMDB token comes from Secrets.xcconfig, which is never committed.
+// Without that file the token is empty and the app still builds and runs.
+TMDB_READ_ACCESS_TOKEN =
+#include? "Secrets.xcconfig"

@@ -4,6 +4,8 @@ Newest first. Add an entry when a choice would otherwise be questioned again.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-31 | Movies come from TMDB, called directly from the app, so what people type in movie search leaves the device and goes to TMDB. Lists and rankings stay on the device | The maintainer chose TMDB, and calling it directly needs no backend |
+| 2026-12-31 | The TMDB token is built into the app from `Config/Secrets.xcconfig`, which is never committed | Keeps it out of a public repo. Someone with a copy of the app could still extract it, which calling TMDB directly makes unavoidable |
 | 2026-12-29 | Each visible change gets its own UI test, recorded as an animated GIF with a full-size video beside the screenshots | The maintainer reviews by watching; GitHub plays GIFs inside comments but not linked videos |
 | 2026-12-29 | `unit` runs on every push without a simulator; the `ui` walkthrough runs on request, after code review | Simulators are slow and unreliable on free Macs: checks took 27 to 54 minutes, against 3 for the fast check |
 | 2026-12-28 | CI runs on Intel Macs (`macos-26-intel`) | GitHub is short of Apple silicon Macs and cancelled our jobs after 15 minutes without a machine; Intel ones started in 5 seconds |
