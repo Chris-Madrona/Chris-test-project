@@ -16,7 +16,7 @@ enum AppStore {
         }
     }
 
-    static let schema = Schema([RankCategory.self, RankList.self, RankItem.self])
+    static let schema = Schema([RankCategory.self, RankList.self, RankItem.self, CatalogEntry.self])
 
     static func makeContainer(for mode: Mode) throws -> ModelContainer {
         let configuration: ModelConfiguration

@@ -10,14 +10,18 @@ final class RankCategory {
     var symbolName: String
     var position: Int
 
+    /// Where this category's real items come from, such as `tmdb`. Nil when items are only typed in.
+    var catalog: String?
+
     @Relationship(deleteRule: .cascade, inverse: \RankList.category)
     private(set) var lists: [RankList]
 
-    init(name: String, symbolName: String, position: Int) {
+    init(name: String, symbolName: String, position: Int, catalog: String? = nil) {
         self.id = UUID()
         self.name = name
         self.symbolName = symbolName
         self.position = position
+        self.catalog = catalog
         self.lists = [RankList(title: "All \(name)", isMain: true)]
     }
 
@@ -42,6 +46,7 @@ final class RankCategory {
     func removeSublist(_ list: RankList) {
         guard !list.isMain, lists.contains(where: { $0.id == list.id }) else { return }
         lists.removeAll { $0.id == list.id }
+        for item in list.items { item.unlinkEntry() }
         list.modelContext?.delete(list)
     }
 }
