@@ -25,7 +25,13 @@ extension XCUIApplication {
     func relaunchKeepingData() {
         // SwiftData autosaves when the app leaves the foreground.
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(wait(for: .runningBackground, timeout: 10) || state == .runningBackgroundSuspended)
+        // Slow machines can take over 10 seconds to report this, and the app may be suspended by then.
+        let deadline = Date.now.addingTimeInterval(60)
+        while ![.runningBackground, .runningBackgroundSuspended].contains(state), Date.now < deadline {
+            _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Pause")], timeout: 1)
+        }
+        XCTAssertTrue([.runningBackground, .runningBackgroundSuspended].contains(state),
+                      "The app should be in the background, but its state is \(state.rawValue)")
         terminate()
         launchArguments = ["--ui-testing"]
         launch()
