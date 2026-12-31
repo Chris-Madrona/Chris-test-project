@@ -10,6 +10,9 @@ final class RankItem {
     var position: Int
     var list: RankList?
 
+    /// The saved movie this item stands for, if any. The item keeps its own title either way.
+    var entry: CatalogEntry?
+
     init(title: String, note: String, position: Int) {
         self.id = UUID()
         self.title = title
@@ -22,5 +25,12 @@ final class RankItem {
         guard let title = title.nonBlank else { return }
         self.title = title
         self.note = note.nonBlank ?? ""
+    }
+
+    /// Call before deleting the item. Deletes the saved movie too if no other item uses it.
+    func unlinkEntry() {
+        guard let entry else { return }
+        self.entry = nil
+        if entry.items.isEmpty { entry.modelContext?.delete(entry) }
     }
 }
