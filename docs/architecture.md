@@ -3,9 +3,11 @@
 | Folder | Contents |
 |---|---|
 | `RankerApp/App` | Entry point and data store setup |
+| `RankerApp/Catalog` | Finding real movies: `CatalogSource`, its TMDB version and a sample version |
 | `RankerApp/Models` | SwiftData models and their rules |
 | `RankerApp/Features/<Name>` | Screens, grouped by feature |
 | `RankerApp/Shared` | Small helpers used by several features |
+| `Config` | Build settings, and the `Info.plist` that passes the TMDB token to the app |
 
 ## Data
 
