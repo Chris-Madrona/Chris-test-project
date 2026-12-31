@@ -23,13 +23,16 @@ final class ShareListUITests: XCTestCase {
         openShareMenu(in: app)
         capture("23-share-menu")
         app.buttons["Text"].tap()
-        XCTAssertTrue(shareSheet(in: app).waitForExistence(timeout: 90), "Text should open the share sheet")
+        waitForShareSheet(isOpen: true, "Text should open the share sheet", in: app)
         capture("24-share-text")
         closeShareSheet(in: app)
 
         openShareMenu(in: app)
         app.buttons["Image"].tap()
-        XCTAssertTrue(shareSheet(in: app).waitForExistence(timeout: 90), "Image should open the share sheet")
+        waitForShareSheet(isOpen: true, "Image should open the share sheet", in: app)
+        // The image is drawn after the sheet opens, so give its preview time to appear. This can't check
+        // the preview, so look at it in the screenshot.
+        pause(seconds: 10)
         capture("25-share-image")
     }
 
@@ -55,24 +58,30 @@ final class ShareListUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Image"].exists)
     }
 
-    /// Something only the system's share sheet has: its list of apps and actions, or its Copy action.
-    private func shareSheet(in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'ActivityListView' OR label == 'Copy'"))
-            .firstMatch
+    /// On iPhone the sheet is a panel over the top half of the screen, without a Close button. Tapping
+    /// outside it closes it. This taps near the bottom, where the short list behind it has no rows.
+    private func closeShareSheet(in app: XCUIApplication) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        waitForShareSheet(isOpen: false, "The share sheet should close", in: app)
     }
 
-    private func closeShareSheet(in app: XCUIApplication) {
-        let close = app.buttons
-            .matching(NSPredicate(format: "identifier == 'header.closeButton' OR label == 'Close'"))
-            .firstMatch
-        if close.waitForExistence(timeout: 15) {
-            close.tap()
-        } else {
-            // Tapping above the sheet also closes it.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
-        }
-        XCTAssertTrue(shareSheet(in: app).waitForNonExistence(timeout: 60), "The share sheet should close")
+    /// Recognizes the sheet by its Copy action, which this app doesn't have. A screen that can't be read
+    /// in time is read again, because slow machines can time out while the sheet is loading.
+    private func waitForShareSheet(isOpen: Bool, _ message: String, in app: XCUIApplication, line: UInt = #line) {
+        let deadline = Date.now.addingTimeInterval(120)
+        repeat {
+            if let screen = try? app.snapshot(), contains("Copy", in: screen) == isOpen { return }
+            pause(seconds: 1)
+        } while Date.now < deadline
+        XCTFail(message, line: line)
+    }
+
+    private func contains(_ label: String, in element: any XCUIElementSnapshot) -> Bool {
+        element.label == label || element.children.contains { contains(label, in: $0) }
+    }
+
+    private func pause(seconds: TimeInterval) {
+        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "Pause")], timeout: seconds)
     }
 
     private func capture(_ name: String) {
