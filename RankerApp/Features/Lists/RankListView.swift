@@ -3,6 +3,7 @@ import SwiftUI
 struct RankListView: View {
     let list: RankList
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var editor: ItemEditor.Mode?
 
     var body: some View {
@@ -33,6 +34,9 @@ struct RankListView: View {
         }
         .navigationTitle(list.title)
         .toolbar {
+            if let ranking = SharedRanking(list) {
+                ToolbarItem { shareMenu(for: ranking) }
+            }
             if !ranked.isEmpty {
                 ToolbarItem { EditButton() }
             }
@@ -42,6 +46,18 @@ struct RankListView: View {
         }
         .sheet(item: $editor) { mode in
             ItemEditor(list: list, mode: mode)
+        }
+    }
+
+    private func shareMenu(for ranking: SharedRanking) -> some View {
+        let image = RankingImage(ranking: ranking, colorScheme: colorScheme)
+        return Menu("Share", systemImage: "square.and.arrow.up") {
+            ShareLink(item: ranking.text) {
+                Label("Text", systemImage: "text.alignleft")
+            }
+            ShareLink(item: image, preview: SharePreview(ranking.title, image: image)) {
+                Label("Image", systemImage: "photo")
+            }
         }
     }
 }

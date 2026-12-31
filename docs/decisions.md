@@ -4,6 +4,7 @@ Newest first. Add an entry when a choice would otherwise be questioned again.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-30 | The drag test runs by itself and reports as `drag`, which doesn't block a merge | CI's simulators miss the drag at random with either gesture (#10), while the maintainer found both work on a real iPhone. Unit tests still cover the order |
 | 2026-12-29 | Each visible change gets its own UI test, recorded as an animated GIF with a full-size video beside the screenshots | The maintainer reviews by watching; GitHub plays GIFs inside comments but not linked videos |
 | 2026-12-29 | `unit` runs on every push without a simulator; the `ui` walkthrough runs on request, after code review | Simulators are slow and unreliable on free Macs: checks took 27 to 54 minutes, against 3 for the fast check |
 | 2026-12-28 | CI runs on Intel Macs (`macos-26-intel`) | GitHub is short of Apple silicon Macs and cancelled our jobs after 15 minutes without a machine; Intel ones started in 5 seconds |
