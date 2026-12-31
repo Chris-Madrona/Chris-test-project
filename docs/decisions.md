@@ -4,6 +4,7 @@ Newest first. Add an entry when a choice would otherwise be questioned again.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-31 | Supabase is the backend for sign-in, syncing and sharing. Nothing is built on it yet, so lists stay on the device until #28 | The maintainer chose it over CloudKit, Firebase and our own service after reading [the comparison](backend-options.md). It leaves Android and the web possible, and agents can test the server side |
 | 2026-12-31 | Movies come from TMDB, called directly from the app, so what people type in movie search leaves the device and goes to TMDB. Lists and rankings stay on the device | The maintainer chose TMDB, and calling it directly needs no backend |
 | 2026-12-31 | The TMDB token is built into the app from `Config/Secrets.xcconfig`, which is never committed | Keeps it out of a public repo. Someone with a copy of the app could still extract it, which calling TMDB directly makes unavoidable |
 | 2026-12-30 | The drag test runs by itself and reports as `drag`, which doesn't block a merge | CI's simulators miss the drag at random with either gesture (#10), while the maintainer found both work on a real iPhone. Unit tests still cover the order |
