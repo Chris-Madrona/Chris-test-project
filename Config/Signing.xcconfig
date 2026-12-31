@@ -1,0 +1,4 @@
+// Your Apple signing team comes from Signing.local.xcconfig, which git ignores because this repo is public.
+// To run the app on an iPhone, create that file with one line: DEVELOPMENT_TEAM = <your team ID>
+// Simulators and CI don't need it.
+#include? "Signing.local.xcconfig"
