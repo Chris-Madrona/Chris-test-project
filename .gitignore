@@ -1,5 +1,6 @@
 .DS_Store
 .context/
+Config/Signing.local.xcconfig
 .claude/settings.local.json
 .claude/worktrees/
 build/

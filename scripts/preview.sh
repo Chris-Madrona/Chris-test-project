@@ -20,7 +20,13 @@ device="$(iphone_udids | head -1)"
 xcodebuild build -project "$folder/RankerApp.xcodeproj" -scheme RankerApp -destination "id=$device" \
   -derivedDataPath "$folder/build/DerivedData" CODE_SIGNING_ALLOWED=NO -quiet
 xcrun simctl bootstatus "$device" -b
-open -a "$(xcode-select -p)/Applications/Simulator.app" 2>/dev/null || open -a Simulator
+# Xcode 27 replaced the Simulator app with Device Hub. Install the app even if neither opens.
+device_hub="$(xcode-select -p)/../Applications/DeviceHub.app"
+if [[ -d "$device_hub" ]]; then
+  open -a "$device_hub" "devices://device/open?id=$device"
+else
+  open -a "$(xcode-select -p)/Applications/Simulator.app"
+fi || echo "Couldn't open the simulator window. Open it from Xcode to see the app." >&2
 xcrun simctl install "$device" "$folder/build/DerivedData/Build/Products/Debug-iphonesimulator/RankerApp.app"
 xcrun simctl launch --terminate-running-process "$device" app.ranker.RankerApp
 echo "PR #$1 is open in the simulator."

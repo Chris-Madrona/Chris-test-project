@@ -23,6 +23,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A10000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Signing.xcconfig; sourceTree = "<group>"; };
 		A10000000000000000000101 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RankerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000201 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RankerAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000301 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RankerAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -44,6 +45,7 @@
 		A10000000000000000000002 = {
 			isa = PBXGroup;
 			children = (
+				A10000000000000000000007,
 				A10000000000000000000102,
 				A10000000000000000000202,
 				A10000000000000000000302,
@@ -175,6 +177,7 @@
 /* Begin XCBuildConfiguration section */
 		A10000000000000000000005 = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000007;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
@@ -203,6 +206,7 @@
 		};
 		A10000000000000000000006 = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000007;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
