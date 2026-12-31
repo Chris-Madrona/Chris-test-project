@@ -76,8 +76,7 @@ final class SublistDeletionUITests: XCTestCase {
         app.buttons["New Sublist"].tap()
         let field = app.alerts.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 15))
-        field.tap()
-        field.typeText(title)
+        field.enter(title)
         app.alerts.buttons["Create"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 15))
         XCTAssertTrue(row(title, in: app).waitForExistence(timeout: 15))
@@ -89,8 +88,7 @@ final class SublistDeletionUITests: XCTestCase {
         addButton.tap()
         let field = app.textFields["Title"]
         XCTAssertTrue(field.waitForExistence(timeout: 15))
-        field.tap()
-        field.typeText(title)
+        field.enter(title)
         app.buttons["Save"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 15))
     }

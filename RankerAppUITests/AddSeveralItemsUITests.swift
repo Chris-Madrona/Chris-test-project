@@ -83,8 +83,12 @@ final class AddSeveralItemsUITests: XCTestCase {
         var typed = ""
         for _ in 1...3 {
             app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + text)
-            guard let inputs = readScreen(of: app)?.inputs, inputs.indices.contains(index) else { break }
-            typed = inputs[index]
+            let arrived = waitForTyping(of: text) {
+                guard let inputs = readScreen(of: app)?.inputs, inputs.indices.contains(index) else { return nil }
+                return inputs[index]
+            }
+            guard let arrived else { break }
+            typed = arrived
             if typed == text { return }
         }
         XCTFail("Typed \(text), but the field holds “\(typed)”", line: line)
