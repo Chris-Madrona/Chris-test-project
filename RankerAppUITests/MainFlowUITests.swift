@@ -26,7 +26,11 @@ final class MainFlowUITests: XCTestCase {
         assertRanking(["Dune", "Neuromancer", "Hyperion"], in: app)
         capture("03-ranked-list")
 
-        drag("Rank 3, Hyperion", onto: "Rank 1, Dune", in: app)
+        // Drop on the first row, since letting go outside the list cancels the move. Hold there first:
+        // slow CI machines need time to make room, and dropping early also cancels it.
+        let source = app.buttons["Rank 3, Hyperion"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let target = app.buttons["Rank 1, Dune"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        source.press(forDuration: 2, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 3)
         assertRanking(["Hyperion", "Dune", "Neuromancer"], in: app)
         capture("04-reordered")
 
@@ -50,26 +54,6 @@ final class MainFlowUITests: XCTestCase {
         field.enter(title)
         app.buttons["Save"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 15))
-    }
-
-    /// Drags with the handle that Edit shows. On CI this sometimes leaves the order unchanged, as holding a
-    /// row to lift it did, and the cause isn't known (#10). Don't retry it here: that could hide a real bug.
-    private func drag(_ row: String, onto other: String, in app: XCUIApplication) {
-        let start = app.buttons[row].frame
-        let end = app.buttons[other].frame
-        app.buttons["Edit"].tap()
-        let done = app.buttons["Done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 30), "Edit should show the reorder handles")
-        capture("03-ready-to-drag")
-
-        // The handle appears at the trailing end of each row, and rows keep their height. Drop on the
-        // other row, since letting go outside the list cancels the move.
-        let corner = app.coordinate(withNormalizedOffset: .zero)
-        let source = corner.withOffset(CGVector(dx: start.maxX - 12, dy: start.midY))
-        let target = corner.withOffset(CGVector(dx: end.maxX - 12, dy: end.midY))
-        source.press(forDuration: 1, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 2)
-        done.tap()
-        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 30))
     }
 
     /// Waits for the list to hold exactly these items, in this order from top to bottom.

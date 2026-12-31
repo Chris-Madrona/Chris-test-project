@@ -33,12 +33,10 @@ ui_attempt() {
     -only-testing:RankerAppUITests -resultBundlePath build/ui.xcresult || status=$?
   if [[ "$status" != 0 ]]; then
     show_failures build/ui.xcresult
-    # Making clips is slow, so an attempt that's about to be replaced only keeps what failed, as recorded.
-    if [[ "$1" == first ]]; then
-      python3 scripts/export-media.py --failed build/ui.xcresult build/media ||
-        echo "::warning::Could not keep the first attempt's recording"
-      return "$status"
-    fi
+    python3 scripts/export-media.py --failed "$1-attempt" build/ui.xcresult build/media ||
+      echo "::warning::Could not keep the $1 attempt's recording"
+    # Making clips is slow, so don't do it for an attempt that's about to be replaced.
+    [[ "$1" == last ]] || return "$status"
   fi
   python3 scripts/export-media.py build/ui.xcresult build/media || status=1
   return "$status"

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Usage: export-media.py [--failed] <result bundle> <output folder>
+"""Usage: export-media.py [--failed <attempt>] <result bundle> <output folder>
 
 Makes one folder per UI test, holding its screenshots (such as 01-categories.png) and a clip.
 
-With --failed, it only makes a "<test>-first-attempt" folder for each test that failed. That holds the
-uncut recording and the time of each step (activities.json), because clips cut out the waits.
+With --failed, it only makes a "<test>-<attempt>" folder for each test that failed. That holds the uncut
+recording and the time of each step (activities.json), because clips cut out the waits.
 """
 import json
 import re
@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 
 arguments = sys.argv[1:]
-only_failed = arguments[0] == "--failed"
+failed_attempt = arguments[1] if arguments[0] == "--failed" else None
 result, output = arguments[-2], Path(arguments[-1])
 scripts = Path(__file__).resolve().parent
 # These files are pushed to a branch, and GitHub rejects files over 100 MB.
@@ -41,7 +41,7 @@ def keep_failed_attempt(test, exported, folder):
             if size <= max_recording_bytes:
                 shutil.copy(source, folder / f"recording{source.suffix}")
             else:
-                print("::warning::The first attempt's recording is too big to keep")
+                print(f"::warning::The recording of {folder.name} is too big to keep")
     (folder / "activities.json").write_text(test_results("activities", "--test-id", test["testIdentifier"]))
 
 
@@ -52,12 +52,12 @@ with tempfile.TemporaryDirectory() as temporary:
         ["xcrun", "xcresulttool", "export", "attachments", "--path", result, "--output-path", exported],
         check=True, stdout=subprocess.DEVNULL,
     )
-    if only_failed:
+    if failed_attempt:
         failed = [failure["testName"] for failure in json.loads(test_results("summary"))["testFailures"]]
         for test in json.loads((exported / "manifest.json").read_text()):
             if test["testIdentifier"].split("/")[-1] in failed:
                 name = re.sub(r"[^A-Za-z0-9_.]", "", test["testIdentifier"].replace("/", "."))
-                keep_failed_attempt(test, exported, output / f"{name}-first-attempt")
+                keep_failed_attempt(test, exported, output / f"{name}-{failed_attempt}")
         sys.exit()
     # Newer SDKs deprecate the video calls that older ones still need, so hide those warnings.
     subprocess.run(["xcrun", "swiftc", "-O", "-suppress-warnings", scripts / "make-clip.swift", "-o", maker], check=True)
