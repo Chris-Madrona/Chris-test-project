@@ -26,6 +26,8 @@
 		A10000000000000000000101 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RankerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000201 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RankerAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000301 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RankerAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000401 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000402 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -47,8 +49,18 @@
 				A10000000000000000000102,
 				A10000000000000000000202,
 				A10000000000000000000302,
+				A10000000000000000000400,
 				A10000000000000000000003,
 			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000400 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000401,
+				A10000000000000000000402,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000003 = {
@@ -228,9 +240,11 @@
 		};
 		A10000000000000000000107 = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000401;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ranker;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves the image of your ranking when you choose Save Image.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -246,9 +260,11 @@
 		};
 		A10000000000000000000108 = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000401;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Ranker;
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves the image of your ranking when you choose Save Image.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

@@ -6,3 +6,4 @@ build/
 DerivedData/
 xcuserdata/
 *.xcresult
+Config/Secrets.xcconfig
