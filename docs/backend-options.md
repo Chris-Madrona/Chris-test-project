@@ -1,9 +1,9 @@
 # Accounts and backend: options
 
-For the maintainer to choose from. Nothing here is decided. Prices and limits were checked on
-**December 31, 2026**, in US dollars.
-
-**Recommendation: Apple's CloudKit**, if an Apple-only app is fine. Supabase is the runner-up.
+**Decided: Supabase.** The maintainer chose it on December 31, 2026, after reading this comparison. Build
+sign-in, syncing and sharing on it. The rest of this page is the comparison as it was written, which
+recommended CloudKit, kept to show what was weighed. Prices and limits were checked on the same day, in
+US dollars.
 
 ## What we need
 
@@ -92,7 +92,9 @@ For the maintainer to choose from. Nothing here is decided. Prices and limits we
   and look after, including offline sync.
 - **Leaving:** Good. The data [exports as standard SQL][cf-export] and the code is ours.
 
-## Recommendation
+## The original recommendation
+
+The maintainer chose Supabase instead.
 
 **Choose CloudKit.** It fits this app best: no server to run, no passwords or other people's data to
 protect, no new packages, and almost no cost as use grows.
@@ -104,7 +106,11 @@ limit the risk, #28 could start with a small trial that syncs one list between t
 year or so. Moving everyone off
 CloudKit later would be slow.
 
-## Questions for you
+## Questions asked before the choice
+
+The choice of Supabase settles 1 and 3. Sign in with Apple and the App Store still need the membership in 2.
+Other open points are under
+"Not decided yet" in [product.md](product.md).
 
 1. **Is Apple-only fine for the next year or so?** You and every friend would need an Apple device
    and an iCloud account. Recommended: yes. If no, choose Supabase.
