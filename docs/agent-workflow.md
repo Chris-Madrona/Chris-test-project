@@ -75,11 +75,15 @@ A priority label set by a maintainer always wins. Break ties by what unblocks ot
 |---|---|---|---|
 | `unit` | Unit tests, and compiling the app and UI tests for iOS | Every push | 3 minutes |
 | `ui` | The simulator walkthrough, with a clip and screenshots of each feature | When `run-walkthrough` is added | 20 to 40 minutes |
+| `drag` | Dragging an item to a new rank in the simulator | After a walkthrough passes | 5 minutes |
 
-- Both must pass on the latest commit before a merge. A PR that only changes documentation passes both
+- `unit` and `ui` must pass on the latest commit before a merge. A PR that only changes documentation passes both
   without running them.
 - `ui` stays pending until requested. **That's normal while building, not a failure.** Request it once
   per PR, after the code passes review. A new commit needs a new run, so finish code changes first.
+- **`drag` doesn't block a merge**, because CI's simulators sometimes miss the drag (#10). A maintainer
+  chose this after checking on a real iPhone. Don't return a PR for it unless the PR caused it. If a PR changes the ranking screen or reordering, look at
+  the failure and ask the maintainer to try dragging on an iPhone before it's `ready-for-you`.
 - `ui` is a commit status, not a check run. Read it with `gh api repos/{owner}/{repo}/commits/<sha>/status`,
   and `unit` with `gh api repos/{owner}/{repo}/commits/<sha>/check-runs`.
 - If `ui` fails, read the `walkthrough` job's log. If the cause is the slow machine and not the change,

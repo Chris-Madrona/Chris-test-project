@@ -1,13 +1,15 @@
 #!/bin/bash
-# Usage: scripts/test.sh [unit|ui|all]   (default: all)
+# Usage: scripts/test.sh [unit|ui|drag|all]   (default: all)
 #   unit  Unit tests on this Mac, then compiles the app and UI tests for iOS. No simulator.
-#   ui    The walkthrough in a simulator. Saves screenshots and a clip of each test to build/media.
+#   ui    The walkthrough in a simulator, without the drag test. Saves screenshots and a clip of each
+#         test to build/media.
+#   drag  Only the test that drags an item to a new rank. Adds its media to build/media.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/lib.sh
 
 suite="${1:-all}"
-case "$suite" in unit | ui | all) ;; *) echo "Usage: $0 [unit|ui|all]" >&2; exit 2 ;; esac
+case "$suite" in unit | ui | drag | all) ;; *) echo "Usage: $0 [unit|ui|drag|all]" >&2; exit 2 ;; esac
 
 xcode() {
   xcodebuild "$@" -project RankerApp.xcodeproj -scheme RankerApp \
@@ -24,13 +26,14 @@ for failure in json.load(sys.stdin).get("testFailures", []):
 
 run_unit() { xcrun swift test --scratch-path build/swiftpm; }
 
+# Usage: ui_attempt <first|last> <options that choose the tests>
 ui_attempt() {
   local status=0
   rm -rf build/ui.xcresult
   xcrun simctl bootstatus "$ui_device" -b
   # The scheme tells Xcode to record every UI test, even ones that pass.
   xcode test-without-building -destination "id=$ui_device" \
-    -only-testing:RankerAppUITests -resultBundlePath build/ui.xcresult || status=$?
+    "${@:2}" -resultBundlePath build/ui.xcresult || status=$?
   if [[ "$status" != 0 ]]; then
     show_failures build/ui.xcresult
     python3 scripts/export-media.py --failed "$1-attempt" build/ui.xcresult build/media ||
@@ -46,10 +49,14 @@ ui_attempt() {
 # retries visible: a test that often needs one should be fixed.
 run_ui() {
   rm -rf build/media
-  ui_attempt first && return
+  local tests=(-only-testing:RankerAppUITests -skip-testing:RankerAppUITests/ReorderUITests)
+  ui_attempt first "${tests[@]}" && return
   echo "::warning::The UI test failed once and is being retried"
-  ui_attempt last
+  ui_attempt last "${tests[@]}"
 }
+
+# CI's simulators sometimes miss the drag (#10). It gets one attempt, so every miss shows.
+run_drag() { ui_attempt last -only-testing:RankerAppUITests/ReorderUITests; }
 
 prepare_ui() {
   local udids
@@ -65,10 +72,14 @@ case "$suite" in
   ui)
     prepare_ui
     run_ui ;;
+  drag)
+    prepare_ui
+    run_drag ;;
   all)
     prepare_ui
     run_unit & unit_job=$!
     ui_status=0; run_ui || ui_status=$?
+    run_drag || ui_status=$?
     wait "$unit_job"
     [[ "$ui_status" == 0 ]] ;;
 esac

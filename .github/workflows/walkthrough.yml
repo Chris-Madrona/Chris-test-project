@@ -3,6 +3,9 @@ name: Walkthrough
 # Runs the slow simulator walkthrough when someone adds the run-walkthrough label to a PR, and
 # reports it as the required `ui` status. The label is removed at the start, so adding it again
 # runs it again. Any new commit needs a new run.
+#
+# The drag test runs last and reports as the `drag` status. That one isn't required, because CI's
+# simulators sometimes miss the drag (#10).
 on:
   pull_request:
     types: [labeled]
@@ -39,12 +42,20 @@ jobs:
   walkthrough:
     needs: start
     runs-on: macos-26-intel
-    timeout-minutes: 50
+    timeout-minutes: 70
+    outputs:
+      drag: ${{ steps.drag.outcome }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - run: scripts/test.sh ui
+        timeout-minutes: 50
+      - name: Drag test (doesn't block a merge)
+        id: drag
+        continue-on-error: true
+        timeout-minutes: 15
+        run: scripts/test.sh drag
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -64,12 +75,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
           RESULT: ${{ needs.walkthrough.result }}
+          DRAG: ${{ needs.walkthrough.outputs.drag }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           state=failure
           [[ "$RESULT" == success ]] && state=success
           gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --silent \
             -f context=ui -f state="$state" -f description="Walkthrough: $RESULT" -f target_url="$RUN"
+          # The drag test is skipped when the walkthrough fails, so there's nothing to report then.
+          if [[ -n "$DRAG" && "$DRAG" != skipped ]]; then
+            state=failure
+            [[ "$DRAG" == success ]] && state=success
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --silent \
+              -f context=drag -f state="$state" -f target_url="$RUN" \
+              -f description="Drag test: $DRAG. Doesn't block a merge (#10)"
+          fi
 
   media:
     needs: walkthrough

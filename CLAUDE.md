@@ -11,6 +11,7 @@ An iOS app for ranking favorites by category. Read `docs/product.md` for scope a
 | All tests | `scripts/test.sh` |
 | Fast check: unit tests and an iOS compile | `scripts/test.sh unit` |
 | Simulator walkthrough | `scripts/test.sh ui` |
+| Drag test in the simulator | `scripts/test.sh drag` |
 | Open a PR in the simulator | `scripts/preview.sh <PR number>` |
 
 These need a Mac with Xcode 26.6 or later. **Cloud agents run on Linux and can't build the app:** push to
