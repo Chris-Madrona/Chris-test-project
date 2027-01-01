@@ -30,6 +30,8 @@ def section(test):
     lines += [" ".join(images), ""]
     if (test / "clip.mp4").exists():
         lines += [f"[Full-size clip]({page}/{test.name}/clip.mp4)", ""]
+    if (test / "recording.mp4").exists():
+        lines += [f"[Full recording]({page}/{test.name}/recording.mp4), with waits", ""]
     return lines
 
 

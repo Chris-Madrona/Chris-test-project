@@ -54,5 +54,6 @@ struct RankCategoryTests {
         let categories = try context.fetch(FetchDescriptor<RankCategory>(sortBy: [SortDescriptor(\.position)]))
         #expect(categories.map(\.name) == ["Books", "Movies", "Food", "Destinations"])
         #expect(categories.allSatisfy { $0.mainList != nil })
+        #expect(categories.map(\.catalog) == [nil, "tmdb", nil, nil])
     }
 }

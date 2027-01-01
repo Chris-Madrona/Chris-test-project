@@ -3,9 +3,11 @@
 | Folder | Contents |
 |---|---|
 | `RankerApp/App` | Entry point and data store setup |
+| `RankerApp/Catalog` | Finding real movies: `CatalogSource`, its TMDB version and a sample version |
 | `RankerApp/Models` | SwiftData models and their rules |
 | `RankerApp/Features/<Name>` | Screens, grouped by feature |
 | `RankerApp/Shared` | Small helpers used by several features |
+| `Config` | Build settings, and the `Info.plist` that passes the TMDB token to the app |
 
 ## Data
 
@@ -14,6 +16,12 @@
 - `RankCategory` creates its main list, which can't be removed.
 - `RankList` keeps item positions contiguous from zero. Read items through `rankedItems`, because
   SwiftData doesn't preserve relationship order.
+- A `RankItem` can link to a `CatalogEntry`, one saved movie shared by every item that uses it. Entries
+  are identified by `source` and `sourceID`, never by title. The item keeps its own title.
+- Add movies with `RankList.addItem(from:)`, which reuses a saved entry and refuses one already in the
+  list. Code that deletes items must call `unlinkEntry()` first, so unused entries go too.
+- `RankCategory.catalog` names where a category's real items come from: `tmdb` for Movies, nil for the
+  rest. `CategorySeeder` also fills it in for installs that predate it.
 - Every model has a stable `id`, so a backend can be added later.
 - Once people have the app installed, a model change needs a SwiftData migration plan. Call out any
   model change in the PR's risks section.

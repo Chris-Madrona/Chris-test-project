@@ -9,8 +9,8 @@ People rank their favorites in a category, such as books, movies, food or destin
 
 ## In the app today
 
-Starter categories, sublists, and lists you can add to, edit, delete from and reorder. Everything is
-saved on the device.
+Starter categories, sublists, and lists you can add to, edit, delete from, reorder and share as text or
+an image. Everything is saved on the device.
 
 ## Not decided yet
 
@@ -18,5 +18,7 @@ Agents must not settle these. Label related issues `needs-info`.
 
 - Is a list one person's ranking, a community ranking combined from many people, or both?
 - Is a sublist separate from the main list, or a filtered view of it? Today they're separate.
-- Accounts, sharing, moderation and the backend
+- Accounts: how people sign in, where their data is kept, and when to pay for the backend. The backend
+  itself is decided: Supabase (see `docs/decisions.md`)
+- Sharing and moderation
 - Can people create categories, or only sublists?

@@ -42,6 +42,21 @@ final class RankList {
         return item
     }
 
+    /// Adds a catalog result to the bottom of the ranking, linked to its saved entry. Returns nil when
+    /// it's already in this list, its title is blank, or this list isn't in a store.
+    @discardableResult
+    func addItem(from result: CatalogResult) throws -> RankItem? {
+        guard let modelContext, result.title.nonBlank != nil, !contains(result) else { return nil }
+        let entry = try CatalogEntry.findOrCreate(for: result, in: modelContext)
+        let item = addItem(title: result.title)
+        item?.entry = entry
+        return item
+    }
+
+    func contains(_ result: CatalogResult) -> Bool {
+        items.contains { $0.entry?.matches(result) == true }
+    }
+
     func moveItems(from source: IndexSet, to destination: Int) {
         var ranked = rankedItems
         let moving = source.map { ranked[$0] }
@@ -57,7 +72,10 @@ final class RankList {
         for index in offsets.reversed() { ranked.remove(at: index) }
         items = ranked
         renumber(ranked)
-        for item in removed { item.modelContext?.delete(item) }
+        for item in removed {
+            item.unlinkEntry()
+            item.modelContext?.delete(item)
+        }
     }
 
     private func renumber(_ ranked: [RankItem]) {
