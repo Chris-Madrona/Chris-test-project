@@ -13,7 +13,8 @@ final class RenameSublistUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Books"].waitForExistence(timeout: 60))
         app.staticTexts["Books"].tap()
-        addSublist("Fantasy", in: app)
+        app.addSublist("Fantasy")
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 30))
 
         swipe("Fantasy", in: app)
         let rename = app.buttons["Rename"]
@@ -21,56 +22,33 @@ final class RenameSublistUITests: XCTestCase {
         capture("14-rename-action")
         rename.tap()
 
-        // The prompt starts with the current name, so add to the end of it.
         let alert = app.alerts["Rename Sublist"]
         let field = alert.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 30))
-        waitForText("Fantasy", in: field)
+        XCTAssertEqual(waitForTyping(of: "Fantasy") { field.value as? String }, "Fantasy",
+                       "The prompt should start with the current name")
         capture("15-rename-prompt")
-        // Tapping past the end of the text puts the cursor after it.
+
+        // Clear the field first, because `enter` expects an empty one. Tapping past the end of the text
+        // puts the cursor after it.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        field.typeText(" Classics")
-        waitForText("Fantasy Classics", in: field)
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Fantasy".count))
+        field.enter("Fantasy Classics")
         capture("16-new-name")
         alert.buttons["Save"].tap()
 
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
-        XCTAssertTrue(row("Fantasy Classics", in: app).waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Fantasy Classics"].waitForExistence(timeout: 30))
         capture("17-renamed")
 
-        row("Fantasy Classics", in: app).tap()
+        app.staticTexts["Fantasy Classics"].tap()
         XCTAssertTrue(app.navigationBars["Fantasy Classics"].waitForExistence(timeout: 30))
         capture("18-renamed-list")
     }
 
-    private func addSublist(_ title: String, in app: XCUIApplication) {
-        let newSublist = app.buttons["New Sublist"]
-        XCTAssertTrue(newSublist.waitForExistence(timeout: 30))
-        newSublist.tap()
-        let field = app.alerts.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 30))
-        field.tap()
-        field.typeText(title)
-        waitForText(title, in: field)
-        app.alerts.buttons["Create"].tap()
-        XCTAssertTrue(field.waitForNonExistence(timeout: 30))
-        XCTAssertTrue(row(title, in: app).waitForExistence(timeout: 30))
-    }
-
-    /// Waits for the field to hold exactly this text. On CI, typed text can arrive many seconds late.
-    private func waitForText(_ text: String, in field: XCUIElement, line: UInt = #line) {
-        let arrived = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: field)
-        let result = XCTWaiter().wait(for: [arrived], timeout: 90)
-        XCTAssertEqual(result, .completed, "The field should hold “\(text)”", line: line)
-    }
-
-    private func row(_ title: String, in app: XCUIApplication) -> XCUIElement {
-        app.cells.containing(.staticText, identifier: title).firstMatch
-    }
-
     /// Drags far enough to show the row's actions, but not so far that it triggers one.
     private func swipe(_ title: String, in app: XCUIApplication) {
-        let cell = row(title, in: app)
+        let cell = app.cells.containing(.staticText, identifier: title).firstMatch
         let start = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
         let end = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)

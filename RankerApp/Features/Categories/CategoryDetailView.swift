@@ -28,6 +28,7 @@ struct CategoryDetailView: View {
                             }
                             .tint(.red)
                             Button("Rename", systemImage: "pencil") { requestNewName(for: list) }
+                                .tint(.indigo)
                         }
                 }
 
