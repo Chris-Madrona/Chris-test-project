@@ -6,7 +6,7 @@ import SwiftData
 @Model
 final class RankList {
     private(set) var id: UUID
-    var title: String
+    private(set) var title: String
     private(set) var isMain: Bool
     private(set) var createdAt: Date
     var category: RankCategory?
@@ -25,6 +25,12 @@ final class RankList {
     /// SwiftData doesn't preserve relationship order, so always read items through this.
     var rankedItems: [RankItem] {
         items.sorted { $0.position < $1.position }
+    }
+
+    /// Ignores the change when the title is blank. The main list can't be renamed.
+    func rename(to title: String) {
+        guard !isMain, let title = title.nonBlank else { return }
+        self.title = title
     }
 
     /// Adds to the bottom of the ranking. Returns nil when the title is blank.

@@ -68,6 +68,27 @@ struct RankListTests {
         #expect(try container.mainContext.fetchCount(FetchDescriptor<RankItem>()) == 7)
     }
 
+    @Test func renamingTrimsTheNameAndSurvivesSaving() throws {
+        list.rename(to: "  Space Opera\n")
+        #expect(list.title == "Space Opera")
+        expectOrder(["A", "B", "C", "D"])
+        try container.mainContext.save()
+        let saved = try ModelContext(container).fetch(FetchDescriptor<RankList>())
+        #expect(saved.filter { !$0.isMain }.map(\.title) == ["Space Opera"])
+    }
+
+    @Test(arguments: ["", "  ", " \n\t"])
+    func blankNamesAreRejected(name: String) {
+        list.rename(to: name)
+        #expect(list.title == "Sci-fi")
+    }
+
+    @Test func mainListCannotBeRenamed() throws {
+        let mainList = try #require(list.category?.mainList)
+        mainList.rename(to: "Favorites")
+        #expect(mainList.title == "All Books")
+    }
+
     @Test func textIsTrimmed() {
         let item = list.addItem(title: " Dune ", note: " Herbert ")
         #expect(item?.title == "Dune")
