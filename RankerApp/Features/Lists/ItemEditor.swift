@@ -2,7 +2,8 @@ import SwiftUI
 
 struct ItemEditor: View {
     enum Mode: Identifiable {
-        case add
+        /// `title` is what the form starts with.
+        case add(title: String = "")
         case edit(RankItem)
 
         var id: String {
@@ -26,8 +27,8 @@ struct ItemEditor: View {
         self.list = list
         self.mode = mode
         switch mode {
-        case .add:
-            _title = State(initialValue: "")
+        case .add(let title):
+            _title = State(initialValue: title)
             _note = State(initialValue: "")
         case .edit(let item):
             _title = State(initialValue: item.title)

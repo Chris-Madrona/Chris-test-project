@@ -3,8 +3,9 @@ import XCTest
 extension XCUIElement {
     /// Taps this empty text field, types, and checks that all of the text arrived. Slow machines can
     /// drop characters, so if some are missing this deletes what's there and types again.
-    func enter(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
-        tap()
+    /// Without the tap, this fails unless the field already has the keyboard.
+    func enter(_ text: String, tappingFirst: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
+        if tappingFirst { tap() }
         var typed = ""
         for _ in 1...3 {
             typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count) + text)
