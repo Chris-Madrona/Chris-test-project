@@ -5,6 +5,7 @@ struct RankListView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var editor: ItemEditor.Mode?
+    @State private var search: MovieSearch?
 
     var body: some View {
         let ranked = list.rankedItems
@@ -41,12 +42,21 @@ struct RankListView: View {
                 ToolbarItem { EditButton() }
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Add Item", systemImage: "plus") { editor = .add }
+                Button("Add Item", systemImage: "plus", action: addItem)
             }
         }
         .sheet(item: $editor) { mode in
             ItemEditor(list: list, mode: mode)
         }
+        .sheet(item: $search) { search in
+            MovieSearchView(list: list, search: search)
+        }
+    }
+
+    /// Opens search for movies, and the form for everything else.
+    private func addItem() {
+        search = MovieSearch(for: list.category)
+        if search == nil { editor = .add() }
     }
 
     private func shareMenu(for ranking: SharedRanking) -> some View {

@@ -10,7 +10,8 @@ People rank their favorites in a category, such as books, movies, food or destin
 ## In the app today
 
 Starter categories, sublists, and lists you can add to, edit, delete from, reorder and share as text or
-an image. Everything is saved on the device.
+an image. In Movies, adding starts with a search for real movies from TMDB, and typing one in yourself
+still works. Everything is saved on the device.
 
 ## Not decided yet
 

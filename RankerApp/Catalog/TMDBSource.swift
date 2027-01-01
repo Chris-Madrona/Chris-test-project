@@ -39,6 +39,13 @@ nonisolated struct TMDBSource: CatalogSource {
         return movie.details
     }
 
+    /// The address of the smallest cover that is at least `pixelWidth` wide, or of the largest one.
+    static func coverURL(_ path: String, pixelWidth: Double) -> URL? {
+        let widths = [92, 154, 185, 342, 500, 780]
+        let width = widths.first { Double($0) >= pixelWidth } ?? 780
+        return URL(string: "https://image.tmdb.org/t/p/w\(width)\(path)")
+    }
+
     private func get<Response: Decodable>(_ path: String, _ query: [URLQueryItem]) async throws -> Response {
         guard let token else { throw CatalogError.unavailable }
         guard var url = URLComponents(string: "https://api.themoviedb.org/3/\(path)") else {

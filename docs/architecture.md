@@ -3,7 +3,7 @@
 | Folder | Contents |
 |---|---|
 | `RankerApp/App` | Entry point and data store setup |
-| `RankerApp/Catalog` | Finding real movies: `CatalogSource`, its TMDB version and a sample version |
+| `RankerApp/Catalog` | Finding real movies: `CatalogSource`, its TMDB version, a sample version and covers |
 | `RankerApp/Models` | SwiftData models and their rules |
 | `RankerApp/Features/<Name>` | Screens, grouped by feature |
 | `RankerApp/Shared` | Small helpers used by several features |
@@ -32,6 +32,11 @@
   has real logic of its own.
 - The app target is main-actor by default. SwiftData models stay nonisolated, so helpers they use
   must be marked `nonisolated`.
+- `MovieSearch` runs the search behind `MovieSearchView`. It picks the source: TMDB, or the sample movies
+  whenever `--ui-testing` is passed. New text cancels the search before it, and code that runs after
+  waiting must check for that before changing what's shown.
+- Show covers with `CoverView`, at any width. `CoverArt` decides what it shows: TMDB's image, a drawing
+  for sample movies, or a film symbol. Never commit real posters.
 - Navigation uses values: `NavigationLink(value:)` with destinations declared in `CategoriesView`.
 
 ## Tests
